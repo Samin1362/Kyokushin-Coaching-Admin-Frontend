@@ -1,0 +1,440 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+
+/* ---------------------------------------------------------------------------
+ * Base layer — reset + document defaults (plan.md §6)
+ * ------------------------------------------------------------------------ */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  /*
+   * The application owns the viewport; the DOCUMENT never scrolls.
+   *
+   * Scrolling happens inside the shell's `<main>`. Locking it here keeps that
+   * guarantee even when something outside the app adds height to `<body>` —
+   * a browser extension injecting an overlay, for example, would otherwise
+   * push the page down and carry the top bar and sidebar off-screen.
+   *
+   * This also guarantees the page can never scroll horizontally.
+   */
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--font-sans);
+  }
+
+  /* Vite's mount point — the app frame measures against this, not the viewport. */
+  #root {
+    height: 100%;
+    isolation: isolate;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-foreground);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* Inputs inherit the type system */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Student codes, transaction IDs, receipt numbers */
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Focus — the ONE focus indicator (plan.md §6.6)
+ *
+ * Deliberately UNLAYERED so it beats every `@layer utilities` rule — including
+ * `outline-none` / `outline-hidden`, which shadcn primitives set on themselves.
+ * Components must not add their own `ring-*` focus styles; this is the whole
+ * story. No `border-radius` here — it distorts `rounded-full` controls.
+ * ------------------------------------------------------------------------ */
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * On the ink shell the brand red measures 2.88:1 and all but disappears.
+ * red-300 measures 6.63:1 on the same surface. Same one indicator, re-tinted
+ * for a dark background — not a second focus style.
+ */
+.sidebar-surface :focus-visible,
+.auth-surface :focus-visible {
+  outline-color: var(--color-red-300);
+}
+
+/* ---------------------------------------------------------------------------
+ * Utilities
+ * ------------------------------------------------------------------------ */
+
+/* Fee columns must line up digit-for-digit. Money is the whole product. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* Bengali text that must not fall back mid-string. */
+@utility bengali {
+  font-family: var(--font-bengali);
+}
+
+/* Long IDs truncate, never wrap and never break a grid. */
+@utility truncate-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* Standard admin page container with breakpoint gutters. */
+@utility page-container {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: --spacing(4);
+
+  @media (width >= 48rem) {
+    padding-inline: --spacing(6);
+  }
+
+  @media (width >= 80rem) {
+    padding-inline: --spacing(8);
+  }
+}
+
+/*
+ * The parent portal's container.
+ *
+ * Narrow on purpose: a parent opens at most five screens, once a month, on a
+ * phone. Letting those screens run to 1600px would turn a two-line fee summary
+ * into a stripe of text across a desktop monitor.
+ */
+@utility portal-container {
+  width: 100%;
+  max-width: var(--container-portal);
+  margin-inline: auto;
+  padding-inline: --spacing(4);
+
+  @media (width >= 48rem) {
+    padding-inline: --spacing(6);
+  }
+}
+
+/* The reading measure for a single-column form — caps at ~736px so a
+ * two-column field grid never stretches a label away from its input. */
+@utility form-column {
+  width: 100%;
+  max-width: 46rem; /* 736 */
+}
+
+/* Only designated containers scroll horizontally. */
+@utility scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/*
+ * Minimum touch target below lg.
+ *
+ * Carried by the Input, SelectTrigger and default Button primitives, so a
+ * form is 44px on a phone and 40px on the desktop console without any screen
+ * opting in. The parent portal is used once a month on a phone; measuring the
+ * rendered page was what showed its fields were 40px.
+ */
+@utility touch-target {
+  @media (width < 64rem) {
+    min-height: var(--spacing-touch);
+    min-width: var(--spacing-touch);
+  }
+}
+
+/* Accessible visually-hidden text */
+@utility sr-only-focusable {
+  &:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Sidebar surface
+ *
+ * Three effects, and no fourth:
+ *
+ * 1. A vertical deepening from ink-500 to ink-800. Every step is on the same
+ *    ramp and the panel only gets *darker* downward, so light text on it gains
+ *    contrast rather than losing it — ink-200 measures 7.04:1 at the top and
+ *    7.97:1 at the bottom. That direction is what makes a visible gradient
+ *    safe here at all.
+ * 2. A soft Kyokushin-red glow at the top, behind the brand. It gives the mark
+ *    somewhere to sit instead of floating on flat black.
+ * 3. A highlight down the inner right edge. On a dark panel meeting a light
+ *    content area, that one line is what separates "crisp" from merely "dark".
+ *
+ * No kanku watermark, no texture: this is a console the office reads for
+ * hours, and anything the eye keeps returning to becomes noise by the second
+ * hour. The symbol belongs on the sign-in screen, which is looked at for
+ * seconds.
+ * ------------------------------------------------------------------------ */
+@utility sidebar-surface {
+  background-color: var(--color-sidebar);
+  background-image:
+    radial-gradient(120% 45% at 0% 0%, rgb(198 16 46 / 20%) 0%, transparent 70%),
+    linear-gradient(
+      to bottom,
+      var(--color-ink-500) 0%,
+      var(--color-ink-600) 40%,
+      var(--color-ink-800) 100%
+    );
+  /* ink-50 at 12% — a bevel, not a border. */
+  box-shadow: inset -1px 0 0 0 rgb(239 236 236 / 12%);
+}
+
+/* ---------------------------------------------------------------------------
+ * Sign-in surface
+ *
+ * Deliberately richer than `sidebar-surface`, and the difference is the point:
+ * the sidebar is a narrow strip of small text read for hours, where decoration
+ * becomes noise. This is a large empty field looked at for a few seconds
+ * before anyone reads anything, so it can carry depth the console never
+ * should — and it is where the kanku mark belongs.
+ *
+ * Four layers, top to bottom as CSS paints them:
+ *   1. A vignette, so the sign-in card looks lit and lifted rather than pasted on.
+ *   2. A warm ember glow low on the right, balancing (3).
+ *   3. The brand red at the top left — the same gesture as the sidebar's, so
+ *      the signed-out and signed-in halves feel related.
+ *   4. The ink base, deepening downward exactly as the sidebar does.
+ * ------------------------------------------------------------------------ */
+@utility auth-surface {
+  background-color: var(--color-ink-500);
+  background-image:
+    radial-gradient(125% 95% at 50% 38%, transparent 38%, rgb(8 7 7 / 62%) 100%),
+    radial-gradient(55% 50% at 100% 105%, rgb(226 67 18 / 14%) 0%, transparent 68%),
+    radial-gradient(65% 55% at 0% 0%, rgb(198 16 46 / 30%) 0%, transparent 66%),
+    linear-gradient(
+      to bottom,
+      var(--color-ink-500) 0%,
+      var(--color-ink-700) 55%,
+      var(--color-ink-900) 100%
+    );
+}
+
+/* ---------------------------------------------------------------------------
+ * Collapsible sections — the sidebar sub-menu
+ *
+ * `height: auto` cannot be animated in CSS, so these run against
+ * `--radix-collapsible-content-height`, which Radix measures and sets on the
+ * content element. Anything using them must also clip its overflow, or the
+ * list spills past the group while it slides.
+ *
+ * 160ms on an ease-out-cubic curve: long enough to read as motion, short
+ * enough that a keyboard user tabbing quickly never waits on it. The curve
+ * matters as much as the duration — an expo-out easing covers ~97% of the
+ * distance in the first 40% of the time, which makes a 160ms animation look
+ * like an instant pop.
+ * ------------------------------------------------------------------------ */
+@keyframes collapsible-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes collapsible-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@utility collapsible-panel {
+  overflow: hidden;
+
+  &[data-state='open'] {
+    animation: collapsible-down 160ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  &[data-state='closed'] {
+    animation: collapsible-up 160ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion (plan.md §6.4)
+ * ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Scrollbars — subtle, consistent across both shells
+ * ------------------------------------------------------------------------ */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-grey-400) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-grey-400);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-200);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Print — the receipt
+ *
+ * There is no second "printable" component. The app's chrome is hidden and the
+ * receipt element is promoted to the page, so what prints is the element that
+ * was on screen. A separate print template is a template that silently drifts
+ * from the one people actually read.
+ * ------------------------------------------------------------------------ */
+
+@media print {
+  /* The app is a fixed, non-scrolling frame; paper is neither. */
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  /*
+   * Chrome opts OUT, by carrying `print:hidden` where it is rendered.
+   *
+   * The first version of this hid `header, nav, button` wholesale — and the
+   * receipt's own <header>, which carries the school name, the receipt number
+   * and the date, is a header. It printed a receipt identifying neither the
+   * school nor itself. Hiding by element type cannot tell chrome from
+   * content; only the thing being rendered knows which it is.
+   */
+
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .page-container,
+  .portal-container {
+    max-width: none;
+    padding: 0;
+  }
+
+  .receipt-document {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    /* A receipt split across two sheets is a receipt that gets reprinted. */
+    break-inside: avoid;
+  }
+
+  /*
+   * Colour is not load-bearing anywhere on the receipt, so greyscale printing
+   * loses no information — but the borders that structure the table must
+   * survive a printer that drops backgrounds by default.
+   */
+  .receipt-document * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
+  .receipt-document table,
+  .receipt-document th,
+  .receipt-document td,
+  .receipt-document .border,
+  .receipt-document [class*='border'] {
+    border-color: #000 !important;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}

@@ -1,0 +1,345 @@
+/**
+ * Kyokushin Karate School — Design Tokens
+ *
+ * Structure follows the reference console; every value is this project's own.
+ * See plan.md §6.
+ *
+ * RULE: components consume SEMANTIC tokens (--color-primary, --color-success,
+ * --color-foreground-muted, ...). Raw ramp steps exist for charts, badge tones
+ * and belt markers only. Never hard-code a hex value in a component.
+ *
+ * Light content on a dark shell, matching the reference's structure (plan.md
+ * §3). Every value is a CSS variable so a dark theme can be added later
+ * without touching a single component.
+ *
+ * Contrast figures in the comments below were measured, not estimated.
+ */
+
+/*
+ * `static`, not a bare `@theme`.
+ *
+ * Tailwind v4 normally emits only the theme variables some class name
+ * actually references, and drops the rest. That optimisation is wrong for a
+ * design system: the token set IS the public API, consumed through inline
+ * `var(--color-…)` by charts, belt markers and the gallery, which Tailwind
+ * cannot see. Without `static`, two thirds of every ramp vanished from the
+ * build and the gallery rendered blank swatches — found by screenshotting it.
+ */
+@theme static {
+  /* ---------------------------------------------------------------------
+   * 1. Colour ramps
+   * ------------------------------------------------------------------- */
+
+  /* Kyokushin Red — the brand. Primary actions, focus, active navigation.
+   * H350 S85. White on red-500 measures 5.97:1, so unlike most brand reds it
+   * needs no darkened variant to carry white text on a solid button. */
+  --color-red-50: #fef0f3;
+  --color-red-100: #fdd9df;
+  --color-red-200: #fab8c3;
+  --color-red-300: #f47b8f;
+  --color-red-400: #ee2f4f;
+  --color-red-500: #c6102e;
+  --color-red-600: #ab0d27;
+  --color-red-700: #8b091f;
+  --color-red-800: #6f0617;
+  --color-red-900: #530311;
+
+  /*
+   * Ember — destructive actions ONLY.
+   *
+   * A separate ramp at H14, twenty-four degrees off the brand red, because in
+   * this product the primary action colour IS red. Without the split, "Pay
+   * now" and "Reject payment" would be the same colour, and hue would carry
+   * no information at all. Side by side, crimson and orange-red are
+   * distinguishable — but hue is still never the only cue: destructive
+   * controls also take an icon, a confirmation dialog and trailing placement
+   * (plan.md §6.1).
+   */
+  --color-ember-50: #fdf0ec;
+  --color-ember-100: #fbdad0;
+  --color-ember-200: #f8c0af;
+  --color-ember-300: #f49071;
+  --color-ember-400: #ef6339;
+  --color-ember-500: #e24312;
+  --color-ember-600: #c63b10;
+  --color-ember-700: #a02f0d;
+  --color-ember-800: #7f260a;
+  --color-ember-900: #631d08;
+
+  /* Ink — the shell, headings and body text. Carries the brand hue at 6-10%
+   * saturation, so the black is warm and related to the red rather than the
+   * blue-black most UI kits ship. */
+  --color-ink-50: #efecec;
+  --color-ink-100: #d0c8ca;
+  --color-ink-200: #aea3a5;
+  --color-ink-300: #7a6c6e;
+  --color-ink-400: #4c4244;
+  --color-ink-500: #1e1a1b;
+  --color-ink-600: #191516;
+  --color-ink-700: #131011;
+  --color-ink-800: #0e0c0c;
+  --color-ink-900: #080707;
+
+  /* Green — PAID / VERIFIED / ACTIVE */
+  --color-green-50: #e9fbf3;
+  --color-green-100: #c6f6df;
+  --color-green-200: #9fefca;
+  --color-green-300: #58e4a3;
+  --color-green-400: #22d380;
+  --color-green-500: #1ba766;
+  --color-green-600: #189158;
+  --color-green-700: #137648;
+  --color-green-800: #0f5c38;
+  --color-green-900: #0b462b;
+
+  /* Amber — PARTIAL / SUBMITTED / anything awaiting a human */
+  --color-amber-50: #fef7eb;
+  --color-amber-100: #fde8c9;
+  --color-amber-200: #fbd7a2;
+  --color-amber-300: #f8bc62;
+  --color-amber-400: #f6a328;
+  --color-amber-500: #e18b09;
+  --color-amber-600: #c47908;
+  --color-amber-700: #9d6107;
+  --color-amber-800: #7a4b05;
+  --color-amber-900: #5d3904;
+
+  /* Sky — informational, chart accents */
+  --color-sky-50: #ecf6fd;
+  --color-sky-100: #cbe7fb;
+  --color-sky-200: #a5d5f8;
+  --color-sky-300: #63b7f2;
+  --color-sky-400: #2b9dee;
+  --color-sky-500: #1180d0;
+  --color-sky-600: #0f6fb3;
+  --color-sky-700: #0c5a92;
+  --color-sky-800: #094671;
+  --color-sky-900: #073455;
+
+  /* Neutral surfaces */
+  --color-grey-50: #ffffff;
+  --color-grey-100: #f7f7f8;
+  --color-grey-200: #efeff1;
+  --color-grey-300: #e6e4e5;
+  --color-grey-400: #cfcacb;
+
+  /* ---------------------------------------------------------------------
+   * 2. Belt colours
+   *
+   * The Kyokushin kyu order: white, orange, blue, yellow, green, brown, black.
+   *
+   * These are MARKER colours, not chip backgrounds. `BeltChip` paints a
+   * neutral chip and puts the belt colour in a small dot beside the label —
+   * white, orange and yellow cannot carry readable text and measure 1.07:1,
+   * 2.82:1 and 1.70:1 against the chip surface, so every dot also takes a ring
+   * (see the component). Doing it the other way round would mean seven
+   * separate contrast problems and a white belt that is invisible.
+   * ------------------------------------------------------------------- */
+  --color-belt-white: #ffffff;
+  --color-belt-orange: #ea7317;
+  --color-belt-blue: #1d61c4;
+  --color-belt-yellow: #e8bb12;
+  --color-belt-green: #1b8a4b;
+  --color-belt-brown: #6b3f1d;
+  --color-belt-black: #1e1a1b;
+
+  /* ---------------------------------------------------------------------
+   * 3. Semantic aliases — THIS is the component API
+   * ------------------------------------------------------------------- */
+
+  /* Surfaces */
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--color-grey-100);
+  --color-surface-sunken: var(--color-grey-200);
+  --color-overlay: rgb(30 26 27 / 0.55);
+
+  /*
+   * Text.
+   *
+   * Only `foreground` (17.23:1) and `foreground-muted` (5.00:1) may carry
+   * text. `foreground-subtle` is ink-200, which measures 2.45:1 on white and
+   * therefore FAILS AA for text — it exists for disabled controls, placeholder
+   * glyphs and decorative icons, which WCAG exempts. If you are reaching for
+   * it to style text someone has to read, reach for `foreground-muted`.
+   */
+  --color-foreground: var(--color-ink-500);
+  --color-foreground-muted: var(--color-ink-300);
+  --color-foreground-subtle: var(--color-ink-200);
+  --color-foreground-inverse: #ffffff;
+
+  /* Borders */
+  --color-border: var(--color-grey-300);
+  --color-border-strong: var(--color-grey-400);
+  --color-border-focus: var(--color-red-500);
+
+  /* Primary action — the brand red */
+  --color-primary: var(--color-red-500);
+  --color-primary-hover: var(--color-red-600);
+  --color-primary-active: var(--color-red-700);
+  --color-primary-soft: var(--color-red-50);
+  --color-primary-foreground: #ffffff;
+
+  /* Accent — informational highlight, chart accents */
+  --color-accent: var(--color-sky-500);
+  --color-accent-soft: var(--color-sky-50);
+  --color-accent-foreground: var(--color-sky-800);
+
+  /* Status tones — consumed through lib/status.ts, never directly */
+  --color-success: var(--color-green-500);
+  --color-success-soft: var(--color-green-50);
+  --color-success-foreground: var(--color-green-800);
+
+  --color-warning: var(--color-amber-500);
+  --color-warning-soft: var(--color-amber-50);
+  --color-warning-foreground: var(--color-amber-800);
+
+  --color-danger: var(--color-ember-500);
+  --color-danger-hover: var(--color-ember-600);
+  --color-danger-soft: var(--color-ember-50);
+  --color-danger-foreground: var(--color-ember-800);
+  /* Solid destructive fills: white on ember-600 is 5.21:1, on ember-700 7.22:1. */
+  --color-danger-strong: var(--color-ember-600);
+  --color-danger-strong-hover: var(--color-ember-700);
+
+  --color-info: var(--color-sky-500);
+  --color-info-soft: var(--color-sky-50);
+  --color-info-foreground: var(--color-sky-800);
+
+  --color-neutral: var(--color-ink-200);
+  --color-neutral-soft: var(--color-grey-200);
+  --color-neutral-foreground: var(--color-ink-400);
+
+  /* ---------------------------------------------------------------------
+   * 3b. shadcn/ui compatibility layer
+   *
+   * shadcn primitives are generated against a fixed set of token names.
+   * Mapping them onto the semantics above means every copied component is
+   * themed correctly on arrival — we never hand-edit colours inside
+   * components/ui/.
+   * ------------------------------------------------------------------- */
+  --color-foreground-DEFAULT: var(--color-foreground);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-foreground);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-foreground);
+  --color-muted: var(--color-surface-muted);
+  --color-muted-foreground: var(--color-foreground-muted);
+  --color-secondary: var(--color-surface-muted);
+  --color-secondary-foreground: var(--color-foreground);
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: var(--color-foreground-inverse);
+  /* Input borders must read as a field edge, not a hairline, on white. */
+  --color-input: var(--color-border-strong);
+  --radius: var(--radius-md);
+
+  /* Application shell */
+  --color-sidebar: var(--color-ink-500);
+  --color-sidebar-foreground: var(--color-ink-50);
+  --color-sidebar-muted: var(--color-ink-200);
+  --color-sidebar-active: var(--color-red-500);
+  --color-sidebar-active-foreground: #ffffff;
+  --color-sidebar-hover: var(--color-ink-400);
+  --color-sidebar-border: var(--color-ink-400);
+
+  /* Focus ring */
+  --color-ring: var(--color-red-500);
+
+  /* ---------------------------------------------------------------------
+   * 4. Typography
+   *
+   * The dense admin-console scale: 14px body, as Stripe, Linear, GitHub and
+   * shadcn all use for a data-heavy operations tool. The parent portal uses
+   * the SAME scale one step up in density — looser spacing and 44px targets,
+   * not a second type system.
+   *
+   * Roboto carries no Bengali glyphs at all, so Noto Sans Bengali follows it
+   * in the stack: Latin resolves to Roboto, Bangla falls through to Noto.
+   * Student names, parent addresses and receipt text are the reason.
+   * ------------------------------------------------------------------- */
+  --font-sans:
+    'Roboto', 'Noto Sans Bengali', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* Receipt numbers, student codes and Bangla side by side. */
+  --font-bengali: 'Noto Sans Bengali', 'Roboto', sans-serif;
+
+  --text-overline: 0.625rem; /* 10 */
+  --text-overline--line-height: 0.75rem; /* 12 */
+  --text-overline--letter-spacing: 0.06em;
+  --text-overline--font-weight: 500;
+
+  --text-caption: 0.75rem; /* 12 */
+  --text-caption--line-height: 1rem; /* 16 */
+
+  /* Default UI text, table cells, inputs. */
+  --text-body: 0.875rem; /* 14 */
+  --text-body--line-height: 1.25rem; /* 20 */
+
+  /* Emphasis, form labels, active nav. Same size as body, weight 500. */
+  --text-body-strong: 0.875rem; /* 14 */
+  --text-body-strong--line-height: 1.25rem; /* 20 */
+  --text-body-strong--font-weight: 500;
+
+  /* Student codes, transaction IDs, receipt numbers. */
+  --text-mono: 0.8125rem; /* 13 */
+  --text-mono--line-height: 1.25rem; /* 20 */
+
+  --text-h4: 1rem; /* 16 */
+  --text-h4--line-height: 1.1875rem; /* 19 */
+  --text-h4--font-weight: 600;
+
+  --text-h3: 1.25rem; /* 20 */
+  --text-h3--line-height: 1.5rem; /* 24 */
+  --text-h3--font-weight: 600;
+
+  --text-h2: 1.5rem; /* 24 */
+  --text-h2--line-height: 1.8125rem; /* 29 */
+  --text-h2--font-weight: 600;
+
+  --text-h1: 1.75rem; /* 28 */
+  --text-h1--line-height: 2.125rem; /* 34 */
+  --text-h1--font-weight: 600;
+
+  /* The one number a parent must see first: the amount due. */
+  --text-display: 2.5rem; /* 40 */
+  --text-display--line-height: 3rem; /* 48 */
+  --text-display--font-weight: 600;
+
+  /* ---------------------------------------------------------------------
+   * 5. Radius
+   * ------------------------------------------------------------------- */
+  --radius-sm: 0.5rem; /* 8  — inputs, badges */
+  --radius-md: 0.75rem; /* 12 — buttons, table container */
+  --radius-lg: 1rem; /* 16 — cards, dialogs */
+  --radius-xl: 1.5rem; /* 24 — feature panels, sign-in card */
+
+  /* ---------------------------------------------------------------------
+   * 6. Elevation — flat by default, no decorative shadows on data surfaces
+   * ------------------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px 0 rgb(30 26 27 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(30 26 27 / 0.08), 0 2px 4px -2px rgb(30 26 27 / 0.05);
+  --shadow-lg:
+    0 12px 20px -4px rgb(30 26 27 / 0.12), 0 4px 8px -4px rgb(30 26 27 / 0.08);
+
+  /* ---------------------------------------------------------------------
+   * 7. Layout
+   * ------------------------------------------------------------------- */
+  --container-page: 1600px; /* max content width, admin console */
+  --container-portal: 48rem; /* 768 — the parent portal is a phone screen */
+  --spacing-sidebar: 16.5rem; /* 264 — expanded sidebar */
+  --spacing-sidebar-rail: 4.5rem; /* 72  — icon rail */
+  --spacing-topbar: 4rem; /* 64  — top bar height */
+  --spacing-touch: 2.75rem; /* 44  — min touch target below lg */
+}
+
+/* -----------------------------------------------------------------------
+ * 8. Non-@theme variables (not utility-generating)
+ * --------------------------------------------------------------------- */
+:root {
+  --z-dropdown: 40;
+  --z-sticky: 50;
+  --z-drawer: 60;
+  --z-dialog: 70;
+  --z-toast: 80;
+}
