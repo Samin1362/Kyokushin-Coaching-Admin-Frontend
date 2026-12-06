@@ -1,0 +1,41 @@
+# Dependencies — NEVER commit these.
+#
+# They were committed in the first push, and that is what broke the Vercel
+# build: the tree carried macOS arm64 native binaries (rolldown, lightningcss,
+# @tailwindcss/oxide). npm saw a populated node_modules after the clone, so it
+# installed almost nothing ("added 3 packages, removed 6"), and the Linux build
+# then reached for binaries that were not there.
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+.vite/
+
+# Environment
+#
+# `.env.development`, `.env.test` and `.env.production` ARE committed on
+# purpose: every value in them is browser-safe by the schema in
+# `src/env.schema.ts`, and pinning them keeps local, test and deployed builds
+# on one configuration. Anything secret belongs to the backend, never here.
+.env
+.env.local
+.env.*.local
+
+# Test and tooling output
+coverage/
+playwright-report/
+test-results/
+.cache/
+
+# Vercel
+.vercel
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
