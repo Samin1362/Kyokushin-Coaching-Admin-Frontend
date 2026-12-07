@@ -50,13 +50,14 @@ describe('resolveStatus', () => {
   })
 
   it('has a class for every tone it can return', () => {
+    /* `role` was a fourth domain; roles no longer exist (plan.md §10B.5). */
     for (const domain of [
       'feeStatus',
+      'chargeType',
       'paymentStatus',
       'studentStatus',
-      'role',
     ] as const) {
-      for (const value of ['PAID', 'SUBMITTED', 'ACTIVE', 'PARENT', 'UNKNOWN_X']) {
+      for (const value of ['PAID', 'MONTHLY', 'VERIFIED', 'ACTIVE', 'UNKNOWN_X']) {
         const { tone } = resolveStatus(domain, value)
         expect(TONE_CLASSES[tone]).toBeTruthy()
         expect(TONE_DOT_CLASSES[tone]).toBeTruthy()

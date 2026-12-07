@@ -3,8 +3,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { ROUTES } from '@/app/routes'
-import { useAuth } from '@/auth/useAuth'
-import { PERMISSIONS } from '@/auth/permissions'
 import {
   DataTable,
   FilterBar,
@@ -91,7 +89,6 @@ const columns: readonly AdminColumn<Student>[] = [
 const STATUSES: readonly StudentStatus[] = ['ACTIVE', 'LEAVE', 'LEFT']
 
 export function StudentsPage() {
-  const { can } = useAuth()
   const navigate = useNavigate()
   const isTableViewport = useIsTableViewport()
 
@@ -127,13 +124,11 @@ export function StudentsPage() {
         title="Students"
         description="Everyone enrolled, on leave, or left."
         actions={
-          can(PERMISSIONS.studentsCreate) ? (
-            <Button asChild>
-              <Link to={ROUTES.studentNew}>
-                <UserPlus /> New student
-              </Link>
-            </Button>
-          ) : null
+          <Button asChild>
+            <Link to={ROUTES.studentNew}>
+              <UserPlus /> New student
+            </Link>
+          </Button>
         }
       />
 
@@ -191,15 +186,11 @@ export function StudentsPage() {
               ? 'Try a different search or clear the filters.'
               : 'Admit the first student to get started.'
           }
-          {...(can(PERMISSIONS.studentsCreate)
-            ? {
-                action: (
-                  <Button asChild>
-                    <Link to={ROUTES.studentNew}>New student</Link>
-                  </Button>
-                ),
-              }
-            : {})}
+          action={
+            <Button asChild>
+              <Link to={ROUTES.studentNew}>New student</Link>
+            </Button>
+          }
         />
       ) : (
         <>

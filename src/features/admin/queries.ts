@@ -154,13 +154,36 @@ export function useAdjustFee(studentId: string) {
   const invalidate = useLedgerInvalidation()
   return useMutation({
     mutationFn: ({
-      feePeriodId,
+      chargeId,
       ...change
     }: {
-      feePeriodId: string
+      chargeId: string
       feePaisa?: number
       waive?: boolean
-    }) => adminApi.adjustFee(feePeriodId, change),
+    }) => adminApi.adjustFee(chargeId, change),
+    onSuccess: () => invalidate(studentId),
+  })
+}
+
+/**
+ * Raise a one-off charge.
+ *
+ * Invalidates the same keys an adjustment does: a new charge changes the
+ * student's outstanding total, which the ledger, the child header and the
+ * dashboard all show.
+ */
+export function useRaiseCharge(studentId: string) {
+  const invalidate = useLedgerInvalidation()
+  return useMutation({
+    mutationFn: adminApi.raiseCharge,
+    onSuccess: () => invalidate(studentId),
+  })
+}
+
+export function useDeleteCharge(studentId: string) {
+  const invalidate = useLedgerInvalidation()
+  return useMutation({
+    mutationFn: adminApi.deleteCharge,
     onSuccess: () => invalidate(studentId),
   })
 }

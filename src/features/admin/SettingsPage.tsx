@@ -1,21 +1,79 @@
-import { Check, Info } from 'lucide-react'
+import { Check, Info, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
-import { ApiError } from '@/api/client'
+import { api, ApiError } from '@/api/client'
+import { ROUTES } from '@/app/routes'
 import { PageHeader } from '@/components/display'
 import { ErrorState, LoadingState } from '@/components/feedback'
 import { FormActions, FormField, FormGrid, FormSection } from '@/components/form'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
+import { isMockMode } from '@/env'
 import { paisaToDecimalString, takaToPaisa, TAKA_SIGN } from '@/lib/format'
 import type { SchoolSettings } from '@/types/domain'
 
 import { useSettings, useUpdateSettings } from './queries'
 
 /**
- * How fees and reminders behave.
+ * Throw the demo data away.
+ *
+ * Mock mode keeps the database in localStorage so a registered branch
+ * survives a refresh (plan.md §10B.7). Persistence without a reset leaves
+ * one bad state wedged in the browser with no way out but clearing site data
+ * by hand, which nobody at a school is going to do.
+ *
+ * Hidden entirely outside mock mode, and the whole panel goes in Phase 12
+ * with the rest of the mock layer.
+ */
+function DemoDataPanel() {
+  const [working, setWorking] = useState(false)
+
+  if (!isMockMode) return null
+
+  async function reset() {
+    setWorking(true)
+    try {
+      await api.post('/dev/reset')
+      /*
+       * A full reload, not a query invalidation.
+       *
+       * Every cached query, the signed-in session and the branch in the
+       * header all describe data that no longer exists — and the account
+       * being used may itself have been a registered one that the reset just
+       * removed. Reloading is the only state that is certainly consistent.
+       */
+      window.location.href = ROUTES.login
+    } catch {
+      setWorking(false)
+    }
+  }
+
+  return (
+    <FormSection
+      title="Demo data"
+      description="Only while the backend is mocked."
+      contentClassName="space-y-3"
+    >
+      <Alert>
+        <TriangleAlert />
+        <AlertTitle>Reset everything</AlertTitle>
+        <AlertDescription>
+          Deletes every branch, student and payment made in this browser and
+          restores the three example branches. This cannot be undone.
+        </AlertDescription>
+      </Alert>
+      <div>
+        <Button variant="destructive" loading={working} onClick={() => void reset()}>
+          Reset demo data
+        </Button>
+      </div>
+    </FormSection>
+  )
+}
+
+/**
+ * How fees behave for this branch.
  *
  * Super Admin only. These change how every FUTURE bill is produced — the
  * default fee, when the reminder goes out, when a month becomes overdue —
@@ -31,9 +89,7 @@ export function SettingsPage() {
     addressLine: string
     contactMobile: string
     defaultMonthlyFee: string
-    reminderDay: string
     dueDay: string
-    remindersEnabled: boolean
   }
 
   function formFrom(source: SchoolSettings): FormState {
@@ -42,9 +98,7 @@ export function SettingsPage() {
       addressLine: source.addressLine,
       contactMobile: source.contactMobile,
       defaultMonthlyFee: paisaToDecimalString(source.defaultMonthlyFeePaisa),
-      reminderDay: String(source.reminderDay),
       dueDay: String(source.dueDay),
-      remindersEnabled: source.remindersEnabled,
     }
   }
 
@@ -83,9 +137,7 @@ export function SettingsPage() {
         addressLine: current.addressLine,
         contactMobile: current.contactMobile,
         ...(fee !== null ? { defaultMonthlyFeePaisa: fee } : {}),
-        reminderDay: Number(current.reminderDay),
         dueDay: Number(current.dueDay),
-        remindersEnabled: current.remindersEnabled,
       },
       { onSuccess: () => setSaved(true) },
     )
@@ -148,40 +200,18 @@ export function SettingsPage() {
         </FormSection>
 
         <FormSection
-          title="Reminders"
-          description="Email only. The reminder goes out first; a month becomes overdue after the due day."
+          title="Billing"
+          /*
+           * Was "Reminders", with a toggle and a reminder day. The school
+           * asked for one message only — the receipt, emailed when a payment
+           * is recorded — and declined reminders outright (plan.md §10B.8).
+           * A switch promising monthly reminders nothing sends is worse than
+           * no switch.
+           */
+          description="When a month becomes overdue."
           contentClassName="space-y-5"
         >
-          <div className="flex items-center justify-between gap-4">
-            <label htmlFor="remindersEnabled" className="text-body">
-              Send monthly reminders
-            </label>
-            <Switch
-              id="remindersEnabled"
-              checked={form.remindersEnabled}
-              onCheckedChange={(next) => set('remindersEnabled', next)}
-            />
-          </div>
-
           <FormGrid>
-            <FormField
-              id="reminderDay"
-              label="Reminder day"
-              hint="Day of the month the reminder email is sent."
-              {...(fieldErrors['reminderDay']
-                ? { error: fieldErrors['reminderDay'] }
-                : {})}
-            >
-              <Input
-                id="reminderDay"
-                type="number"
-                min={1}
-                max={28}
-                value={form.reminderDay}
-                onChange={(event) => set('reminderDay', event.target.value)}
-              />
-            </FormField>
-
             <FormField
               id="dueDay"
               label="Due day"
@@ -207,11 +237,18 @@ export function SettingsPage() {
         </FormSection>
 
         <FormSection
-          title="School details"
-          description="Printed at the top of every receipt."
+          title="Branch details"
+          description="This branch only. Printed at the top of its receipts."
           contentClassName="space-y-5"
         >
-          <FormField id="schoolName" label="School name" required>
+          {/*
+           * "Branch", not "School". These fields write to the signed-in
+           * branch alone (plan.md §10B.3) — a label saying "school" would
+           * suggest the change reaches Gulshan and Kafrul too, which is
+           * exactly the thing that must not be ambiguous when someone is
+           * editing what prints on a money receipt.
+           */}
+          <FormField id="schoolName" label="Branch name" required>
             <Input
               id="schoolName"
               value={form.schoolName}
@@ -251,6 +288,8 @@ export function SettingsPage() {
             Save settings
           </Button>
         </FormActions>
+
+        <DemoDataPanel />
       </div>
     </div>
   )

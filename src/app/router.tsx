@@ -1,26 +1,59 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { lazy } from 'react'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 
-import { PERMISSIONS } from '@/auth/permissions'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
-import { RequirePermission } from '@/auth/RequirePermission'
-import { RequireParent, RequireStaff } from '@/auth/RequireRole'
 import { NotFoundState } from '@/components/feedback'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MockAccounts } from '@/features/auth/MockAccounts'
-import { DashboardPage } from '@/features/admin/DashboardPage'
-import { NewStudentPage } from '@/features/admin/NewStudentPage'
-import { PaymentsPage } from '@/features/admin/PaymentsPage'
-import { ReportsPage } from '@/features/admin/ReportsPage'
-import { SettingsPage } from '@/features/admin/SettingsPage'
-import { StudentDetailPage } from '@/features/admin/StudentDetailPage'
-import { StudentsPage } from '@/features/admin/StudentsPage'
-import { ChildPage } from '@/features/portal/ChildPage'
-import { MyChildrenPage } from '@/features/portal/MyChildrenPage'
-import { PayPage } from '@/features/portal/PayPage'
-import { ReceiptPage } from '@/features/portal/ReceiptPage'
+import { RegisterPage } from '@/features/auth/RegisterPage'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
-import { ParentLayout } from '@/layouts/ParentLayout'
+
+/* ---------------------------------------------------------------- page code
+ *
+ * Every page behind a shell is split out of the entry bundle.
+ *
+ * The split is per page, so the Reports screen's charts (Recharts, ~119 kB
+ * gzip) are not downloaded by someone who only ever records payments at the
+ * desk.
+ *
+ * Login stays eager above — it is the first screen every session renders, so
+ * deferring it would only add a round trip before anyone can sign in.
+ *
+ * `lazy()` wants a default export and our pages export by name, hence the
+ * `.then()` on each. The Suspense boundary that catches these lives in each
+ * layout, around its `<Outlet />`; a failed chunk fetch throws and is caught
+ * by `RouteErrorBoundary`.
+ */
+
+const ReceiptPage = lazy(() =>
+  import('@/features/receipt/ReceiptPage').then((m) => ({ default: m.ReceiptPage })),
+)
+const DashboardPage = lazy(() =>
+  import('@/features/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
+const StudentsPage = lazy(() =>
+  import('@/features/admin/StudentsPage').then((m) => ({ default: m.StudentsPage })),
+)
+const StudentDetailPage = lazy(() =>
+  import('@/features/admin/StudentDetailPage').then((m) => ({
+    default: m.StudentDetailPage,
+  })),
+)
+const NewStudentPage = lazy(() =>
+  import('@/features/admin/NewStudentPage').then((m) => ({
+    default: m.NewStudentPage,
+  })),
+)
+const PaymentsPage = lazy(() =>
+  import('@/features/admin/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
+)
+const ReportsPage = lazy(() =>
+  import('@/features/admin/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+)
+const SettingsPage = lazy(() =>
+  import('@/features/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+)
 
 import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { ROUTES } from './routes'
@@ -28,16 +61,18 @@ import { ROUTES } from './routes'
 /**
  * The route tree.
  *
- * Gates nest rather than repeat, so every route inherits them and a new route
- * cannot be added unguarded by accident:
+ * One gate, because there is one kind of account:
  *
- *   ProtectedRoute          signed in at all
- *     RequireStaff          in the right shell for their role
- *       AdminLayout         the console chrome
- *         RequirePermission holds the specific permission
+ *   ProtectedRoute   signed in at all
+ *     AdminLayout    the console chrome
+ *
+ * There is no per-route permission any more. One login per branch, and it may
+ * do everything inside that branch (plan.md §10B.5), so a guard asking "may
+ * this person see Reports?" had one answer. What stops a branch reaching
+ * another branch's data is server-side scoping, not a route gate.
  *
  * `/design` is registered only when mocks are on. Adding it in production
- * would ship an internal page to parents.
+ * would ship an internal page to the school.
  *
  * The condition is written inline against `import.meta.env` rather than using
  * the imported `isMockMode`: the bundler folds the literal it substitutes
@@ -81,102 +116,48 @@ export const routes: RouteObject[] = [
               </>
             ),
           },
+          {
+            /* Creating a branch is public: there is no account above a
+             * branch that could create one for you (plan.md §10B.6). */
+            path: ROUTES.register,
+            element: <RegisterPage />,
+          },
         ],
       },
 
       ...designRoute,
 
-      /* --------------------------------------------------- parent portal */
+      /* ----------------------------------------------------- the console */
       {
         element: <ProtectedRoute />,
         children: [
           {
-            element: <RequireParent />,
+            element: <AdminLayout />,
             children: [
-              {
-                element: <ParentLayout />,
-                children: [
-                  { path: ROUTES.portalHome, element: <MyChildrenPage /> },
-                  { path: '/child/:studentId', element: <ChildPage /> },
-                  { path: '/child/:studentId/pay', element: <PayPage /> },
-                  { path: '/receipt/:receiptId', element: <ReceiptPage /> },
-                ],
-              },
-            ],
-          },
+              { path: ROUTES.adminHome, element: <DashboardPage /> },
+              { path: ROUTES.students, element: <StudentsPage /> },
+              /*
+               * `new` before `:studentId` is not load-bearing — React Router
+               * ranks a static segment above a dynamic one — but it is
+               * written in the order it reads.
+               */
+              { path: ROUTES.studentNew, element: <NewStudentPage /> },
+              { path: '/students/:studentId', element: <StudentDetailPage /> },
+              { path: ROUTES.payments, element: <PaymentsPage /> },
+              { path: ROUTES.reports, element: <ReportsPage /> },
+              { path: ROUTES.settings, element: <SettingsPage /> },
+              { path: '/receipt/:receiptId', element: <ReceiptPage /> },
 
-          /* ------------------------------------------------ admin console */
-          {
-            element: <RequireStaff />,
-            children: [
-              {
-                element: <AdminLayout />,
-                children: [
-                  {
-                    element: (
-                      <RequirePermission permission={PERMISSIONS.dashboardView} />
-                    ),
-                    children: [{ path: ROUTES.adminHome, element: <DashboardPage /> }],
-                  },
-                  {
-                    element: (
-                      <RequirePermission permission={PERMISSIONS.studentsView} />
-                    ),
-                    children: [
-                      { path: ROUTES.students, element: <StudentsPage /> },
-                      {
-                        path: '/admin/students/:studentId',
-                        element: <StudentDetailPage />,
-                      },
-                    ],
-                  },
-                  {
-                    element: (
-                      <RequirePermission permission={PERMISSIONS.studentsCreate} />
-                    ),
-                    /*
-                     * Registered BEFORE the `:studentId` route above would be
-                     * reached, because `new` is a literal and React Router
-                     * ranks a static segment above a dynamic one — so this is
-                     * correct regardless of order here, and explicit anyway.
-                     */
-                    children: [
-                      { path: ROUTES.studentNew, element: <NewStudentPage /> },
-                    ],
-                  },
-                  {
-                    element: (
-                      <RequirePermission permission={PERMISSIONS.paymentsView} />
-                    ),
-                    children: [{ path: ROUTES.payments, element: <PaymentsPage /> }],
-                  },
-                  {
-                    element: <RequirePermission permission={PERMISSIONS.reportsView} />,
-                    children: [{ path: ROUTES.reports, element: <ReportsPage /> }],
-                  },
-                  {
-                    element: (
-                      <RequirePermission permission={PERMISSIONS.settingsManage} />
-                    ),
-                    children: [{ path: ROUTES.settings, element: <SettingsPage /> }],
-                  },
-
-                  /*
-                   * An unknown path under /admin keeps the console chrome, so
-                   * the operator can navigate away instead of being stranded
-                   * on a bare 404.
-                   */
-                  { path: '/admin/*', element: <NotFoundState /> },
-                ],
-              },
+              /*
+               * An unknown path keeps the console chrome, so the operator can
+               * navigate away instead of being stranded on a bare 404.
+               */
+              { path: '*', element: <NotFoundState /> },
             ],
           },
         ],
       },
 
-      /* Anything else: send them to their own front door, which the guards
-       * resolve by role. */
-      { path: '*', element: <Navigate to={ROUTES.portalHome} replace /> },
     ],
   },
 ]

@@ -1,47 +1,38 @@
+import { KANKU_PATH, KANKU_VIEWBOX } from '@/components/brand/kanku'
 import { cn } from '@/lib/cn'
 
 /**
- * The school mark.
+ * The school mark — the IKO kanku, the same emblem that heads the paper
+ * receipt.
  *
- * An inline SVG, not an image file: it is two shapes, it must recolour with
- * the surface it sits on, and a request for a ring and a triangle is a request
- * not worth making.
+ * It used to be an abstraction: a triangle framing a circle, drawn here
+ * because the real mark was only available as an opaque JPEG. It is not any
+ * more — `components/brand/marks.ts` holds a traced vector of it, and a
+ * school's own badge standing in for the real emblem while the real emblem
+ * sits on the receipt two clicks away is a difference nobody wants to
+ * explain.
  *
- * The composition — a triangle framing a circle — is a deliberate abstraction
- * of the kanku, the hands raised to frame the sun. The real kanku is the
- * organisation's mark; this is a school's own badge and does not copy it.
+ * `currentColor`, so one mark works on the dark sidebar and on white without
+ * a second asset.
  */
 export function BrandMark({ className }: { className?: string }) {
+  /*
+   * `size-7` sets BOTH axes, and the kanku is 1000×910 — not square. Height
+   * alone, with the width following, or it is squashed by 9%: subtle enough
+   * to survive review and obvious once seen beside the receipt.
+   *
+   * The path is imported straight from `kanku.ts` rather than through the
+   * `Kanku` component, so the shell's bundle never reaches the module that
+   * holds the 16 kB kanji.
+   */
   return (
     <svg
-      viewBox="0 0 32 32"
-      className={cn('size-7 shrink-0', className)}
+      viewBox={KANKU_VIEWBOX}
+      className={cn('h-7 w-auto shrink-0', className)}
       aria-hidden="true"
       focusable="false"
     >
-      {/*
-       * Stroke only, in currentColor, so one mark works on the dark shell and
-       * on white without a second asset or a knocked-out background colour.
-       *
-       * Drawn at three sizes before being chosen: a filled triangle over a
-       * ring collapsed into a featureless blob at 28px, and a ring with a bar
-       * through it read as a prohibition sign.
-       */}
-      <path
-        d="M16 3.5 L28 25 H4 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="16"
-        cy="16.5"
-        r="5.4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-      />
+      <path d={KANKU_PATH} fill="currentColor" />
     </svg>
   )
 }
@@ -55,10 +46,14 @@ export function BrandWordmark({
   className?: string
   muted?: string
 }) {
+  if (!suffix) {
+    return <span className={cn('truncate text-h4', className)}>Kyokushin</span>
+  }
+
   return (
-    <span className={cn('truncate text-h4', className)}>
-      Kyokushin
-      {suffix ? <span className={cn('font-normal', muted)}> {suffix}</span> : null}
+    <span className={cn('flex min-w-0 flex-col leading-tight', className)}>
+      <span className="truncate text-h4">Kyokushin</span>
+      <span className={cn('truncate text-caption font-normal', muted)}>{suffix}</span>
     </span>
   )
 }

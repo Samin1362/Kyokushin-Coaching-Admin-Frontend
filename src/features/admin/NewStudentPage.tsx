@@ -7,7 +7,7 @@ import { ApiError } from '@/api/client'
 import { ROUTES } from '@/app/routes'
 import { PageHeader } from '@/components/display'
 import { FormActions, FormField, FormGrid, FormSection } from '@/components/form'
-import { LoadingState } from '@/components/feedback'
+import { ErrorState, LoadingState } from '@/components/feedback'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,13 +32,21 @@ const schema = z.object({
   admissionDate: z.string().min(1, 'Enter the admission date'),
   belt: z.string().min(1),
   monthlyFee: z.string().trim().min(1, 'Enter the monthly fee'),
+  parentName: z.string().trim().min(2, "Enter the guardian's name"),
   parentMobile: z
     .string()
     .trim()
     .min(1, 'Enter a mobile number')
-    /* The portal signs parents in by mobile, so a wrong one locks the family
-     * out of their own account. */
+    /* The mobile is how a second child is matched to the same family, so a
+     * wrong one quietly creates a duplicate record for the same parents. */
     .regex(/^\+?8801\d{9}$/, 'Use a Bangladeshi mobile, e.g. +8801711000000'),
+  /*
+   * Optional, deliberately. The receipt is emailed when a payment is recorded
+   * (plan.md §10B.8), but plenty of families have no address — and "we could
+   * not email it" has to be a stateable outcome rather than a blocked
+   * admission.
+   */
+  parentEmail: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -71,7 +79,9 @@ export function NewStudentPage() {
       monthlyFee: settings.data
         ? paisaToDecimalString(settings.data.defaultMonthlyFeePaisa)
         : '',
+      parentName: '',
       parentMobile: '',
+      parentEmail: '',
     },
   })
 
@@ -81,6 +91,25 @@ export function NewStudentPage() {
   const belt = useWatch({ control, name: 'belt' })
 
   if (settings.isPending) return <LoadingState variant="form" />
+
+  /*
+   * No form without the school settings.
+   *
+   * The monthly fee defaults from `defaultMonthlyFeePaisa`, and on a failed
+   * load that default silently became an empty field. The officer was then
+   * typing the school's fee from memory into the one number every future month
+   * of this student's ledger is generated from, with nothing on screen saying
+   * the default had not arrived. Blocking is the safe failure here.
+   */
+  if (settings.isError) {
+    return (
+      <ErrorState
+        title="Could not load the school settings"
+        description="The default monthly fee comes from Settings, and admitting a student without it risks entering the wrong fee. Try again."
+        onRetry={() => void settings.refetch()}
+      />
+    )
+  }
 
   async function onSubmit(values: FormValues) {
     const monthlyFeePaisa = takaToPaisa(values.monthlyFee)
@@ -101,6 +130,8 @@ export function NewStudentPage() {
         belt: values.belt,
         monthlyFeePaisa,
         parentMobile: values.parentMobile,
+        parentName: values.parentName,
+        parentEmail: values.parentEmail || null,
       })
       await navigate(ROUTES.student(student.id))
     } catch (error) {
@@ -263,10 +294,26 @@ export function NewStudentPage() {
             </FormSection>
 
             <FormSection
-              title="Parent account"
-              description="The mobile number the parent signs in with. An existing family is reused, so a second child does not create a second login."
+              title="Guardian"
+              description="Named on the receipt, and where it is emailed. An existing family is matched by mobile, so a second child joins the same record."
               contentClassName="space-y-5"
             >
+              <FormField
+                id="parentName"
+                label="Guardian name"
+                hint="Printed as “Received from” on every receipt."
+                required
+                {...(errors.parentName?.message
+                  ? { error: errors.parentName.message }
+                  : {})}
+              >
+                <Input
+                  id="parentName"
+                  placeholder="Md Rahman"
+                  {...register('parentName')}
+                />
+              </FormField>
+
               <FormField
                 id="parentMobile"
                 label="Parent mobile"
@@ -280,6 +327,22 @@ export function NewStudentPage() {
                   inputMode="tel"
                   placeholder="+8801711000000"
                   {...register('parentMobile')}
+                />
+              </FormField>
+
+              <FormField
+                id="parentEmail"
+                label="Guardian email"
+                hint="Optional. The receipt is emailed here when a payment is recorded."
+                {...(errors.parentEmail?.message
+                  ? { error: errors.parentEmail.message }
+                  : {})}
+              >
+                <Input
+                  id="parentEmail"
+                  inputMode="email"
+                  placeholder="parent@example.com"
+                  {...register('parentEmail')}
                 />
               </FormField>
             </FormSection>

@@ -122,6 +122,10 @@
   --color-grey-200: #efeff1;
   --color-grey-300: #e6e4e5;
   --color-grey-400: #cfcacb;
+  /* The only grey step dark enough to BE a control boundary, not a hairline:
+   * 3.25:1 on white and 3.04:1 on surface-muted, so it clears WCAG 1.4.11's
+   * 3:1 on both surfaces a field can sit on. See `--color-input`. */
+  --color-grey-500: #948d8e;
 
   /* ---------------------------------------------------------------------
    * 2. Belt colours
@@ -227,10 +231,29 @@
   --color-muted-foreground: var(--color-foreground-muted);
   --color-secondary: var(--color-surface-muted);
   --color-secondary-foreground: var(--color-foreground);
-  --color-destructive: var(--color-danger);
+  /*
+   * `danger-strong` (ember-600), not `danger` (ember-500).
+   *
+   * shadcn uses this one token two incompatible ways — as a fill under white
+   * text (badge) and as a text colour on white (destructive menu item). On
+   * ember-500 both land on 4.16:1, failing AA in both directions. ember-600
+   * is the step that satisfies both at once: white on it is 5.21:1, and it on
+   * white is also 5.21:1. Fixed here rather than in `components/ui/`, which
+   * is never hand-edited for colour.
+   */
+  --color-destructive: var(--color-danger-strong);
   --color-destructive-foreground: var(--color-foreground-inverse);
-  /* Input borders must read as a field edge, not a hairline, on white. */
-  --color-input: var(--color-border-strong);
+  /*
+   * Input borders must read as a field edge, not a hairline, on white.
+   *
+   * Its own step rather than `border-strong` (grey-400): that measured
+   * 1.62:1, well under WCAG 1.4.11's 3:1 for anything needed to identify a
+   * control — and for an UNCHECKED checkbox or radio the border is the only
+   * thing identifying it at all. grey-500 measures 3.25:1. Decorative rules
+   * and table borders stay on `border`/`border-strong`, which carry no
+   * information and are exempt.
+   */
+  --color-input: var(--color-grey-500);
   --radius: var(--radius-md);
 
   /* Application shell */

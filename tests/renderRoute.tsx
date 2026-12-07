@@ -6,8 +6,7 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 
 import { AuthProvider } from '@/auth/AuthProvider'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { users } from '@/mocks/seed'
-import type { Role } from '@/types/domain'
+import { branches, users } from '@/mocks/seed'
 
 /**
  * Render a route tree with the real providers and a memory router.
@@ -58,24 +57,27 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
  * backend accepts — so the provider restores the session exactly as it would
  * after a page reload.
  */
-export function signInAs(role: Role, index = 0): void {
+export function signInAs(userId = 'usr_mohakhali'): void {
   /*
-   * `index` picks among several users of one role — there are three parents,
-   * and which one matters: they own different children. Throwing on a bad
-   * index rather than falling back to the first is deliberate; silently
-   * signing in as the wrong parent made a whole suite fail with "not found"
-   * and look like an authorisation bug.
+   * By ACCOUNT, not by role. Roles are gone (plan.md §10B.5), and what a test
+   * needs to say now is which BRANCH it is acting as — `usr_gulshan` rather
+   * than `'FEE_OFFICER'`. Defaults to Mohakhali, which carries the detailed
+   * fixture every ledger assertion is written against.
    */
-  const matching = users.filter((candidate) => candidate.role === role)
-  const user = matching[index]
+  const user = users.find((candidate) => candidate.id === userId)
   if (!user) {
     throw new Error(
-      `No seeded ${role} at index ${index} — there are ${matching.length}.`,
+      `No seeded user ${userId} — there are ${users.map((u) => u.id).join(', ')}.`,
     )
   }
+  /* The branch goes in too. A stored session without one is rejected by
+   * `isSession`, which is what signs pre-branch sessions out — so a fixture
+   * that omits it signs the test out and every assertion fails as "not
+   * signed in" rather than as the thing under test. */
+  const branch = branches.find((candidate) => candidate.id === user.branchId) ?? null
   window.sessionStorage.setItem(
     'kyokushin.session',
-    JSON.stringify({ token: `mock-token-${user.id}`, user }),
+    JSON.stringify({ token: `mock-token-${user.id}`, user, branch }),
   )
 }
 

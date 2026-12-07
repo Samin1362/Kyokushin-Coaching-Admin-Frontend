@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import { api } from '@/api/client'
-import type { User } from '@/types/domain'
+import type { Branch, User } from '@/types/domain'
 
-import { AuthContext, type AuthState } from './AuthContext'
-import { permissionCheckFor } from './permissions'
+import { AuthContext, type AuthState, type RegisterInput } from './AuthContext'
 import { clearSession, readSession, writeSession, type Session } from './session'
 
 interface SignInResponse {
   readonly token: string
   readonly user: User
+  readonly branch: Branch | null
 }
 
 /**
@@ -33,7 +33,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       identifier,
       password,
     })
-    const next: Session = { token: result.token, user: result.user }
+    const next: Session = {
+      token: result.token,
+      user: result.user,
+      branch: result.branch,
+    }
+    writeSession(next)
+    setSession(next)
+    return result.user
+  }, [])
+
+  const signUp = useCallback(async (input: RegisterInput) => {
+    const result = await api.post<SignInResponse>('/auth/register', input)
+    const next: Session = {
+      token: result.token,
+      user: result.user,
+      branch: result.branch,
+    }
     writeSession(next)
     setSession(next)
     return result.user
@@ -53,12 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(
     () => ({
       user: session?.user ?? null,
+      branch: session?.branch ?? null,
       ready: true,
-      can: permissionCheckFor(session?.user.role),
       signIn,
+      signUp,
       signOut,
     }),
-    [session, signIn, signOut],
+    [session, signIn, signUp, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

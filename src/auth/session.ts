@@ -1,4 +1,4 @@
-import type { User } from '@/types/domain'
+import type { Branch, User } from '@/types/domain'
 
 /**
  * Where the signed-in session lives.
@@ -16,6 +16,14 @@ const STORAGE_KEY = 'kyokushin.session'
 export interface Session {
   readonly token: string
   readonly user: User
+  /**
+   * The branch this session acts in. Null for a parent, who has none.
+   *
+   * Stored with the session rather than fetched, so the shell can name the
+   * branch on first paint. Which branch you are in decides whose money you
+   * are about to touch; it is not a detail that may arrive late.
+   */
+  readonly branch: Branch | null
 }
 
 function isSession(value: unknown): value is Session {
@@ -25,7 +33,17 @@ function isSession(value: unknown): value is Session {
   const user = candidate['user']
   if (typeof user !== 'object' || user === null) return false
   const u = user as Record<string, unknown>
-  return typeof u['id'] === 'string' && typeof u['role'] === 'string'
+  /*
+   * `role` is NOT checked: roles no longer exist (plan.md §10B.5). Leaving
+   * that check in rejected every session, signed everyone straight back out,
+   * and looked like the console failing to render rather than a stale
+   * validator.
+   */
+  if (typeof u['id'] !== 'string') return false
+  /* A session stored before branches existed has no `branch` key. Treating it
+   * as invalid signs those users out once, which is correct: their session
+   * cannot say which branch they are in. */
+  return 'branch' in candidate
 }
 
 export function readSession(): Session | null {

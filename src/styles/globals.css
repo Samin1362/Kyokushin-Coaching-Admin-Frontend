@@ -99,6 +99,26 @@
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
+
+  /*
+   * The ring must appear INSTANTLY, in its own colour.
+   *
+   * Tailwind v4 counts `outline-color` among the properties `transition-colors`
+   * animates, and almost every control here carries that utility — so the one
+   * focus indicator faded in over 150ms from whatever `currentColor` happened
+   * to be. The Phase 5 keyboard pass caught it mid-transition at
+   * rgb(67, 43, 47) on an input and rgb(255, 251, 251) on a button, both
+   * specified as red-300. An indicator that arrives late in the wrong colour
+   * is not the single guaranteed indicator this rule exists to be.
+   *
+   * The three colour transitions are restored by hand so hover and active
+   * states keep their fade; only the outline is made immediate.
+   */
+  transition:
+    outline-color 0s,
+    color 150ms,
+    background-color 150ms,
+    border-color 150ms;
 }
 
 /*
@@ -400,6 +420,16 @@
   main {
     overflow: visible !important;
     padding: 0 !important;
+  }
+
+  /*
+   * Both shells paint their frame `bg-surface-muted`. With "Background
+   * graphics" switched on in the print dialog that printed as a grey band
+   * down the page and behind the receipt's footer — caught by screenshotting
+   * print media, which renders backgrounds that a default print job drops.
+   */
+  #root > div {
+    background: #fff !important;
   }
 
   .page-container,

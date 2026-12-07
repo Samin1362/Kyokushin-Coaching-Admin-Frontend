@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 
+import { ROUTES } from '@/app/routes'
 import { ApiError } from '@/api/client'
-import { homeRouteFor, pathSuitsRole } from '@/auth/homeRoute'
 import { useAuth } from '@/auth/useAuth'
 import { FormField } from '@/components/form'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -46,18 +46,18 @@ export function LoginPage() {
   async function onSubmit(values: FormValues) {
     setFormError(null)
     try {
-      const user = await signIn(values.identifier, values.password)
+      await signIn(values.identifier, values.password)
 
       /*
-       * Return the user to whatever they were trying to reach, but only if it
-       * belongs to the shell their role actually uses — a parent whose session
-       * expired on `/admin/payments` must not be sent back there.
+       * Back to whatever they were trying to reach, or the dashboard.
+       *
+       * There is one console now, so there is no "does this path suit their
+       * role?" question to ask — every signed-in account belongs in the same
+       * shell (plan.md §10B.5). What the path may not do is reach another
+       * branch's data, and that is enforced server-side, not here.
        */
       const attempted = (location.state as { from?: string } | null)?.from
-      const home = homeRouteFor(user.role)
-      const target = attempted && pathSuitsRole(attempted, user.role) ? attempted : home
-
-      await navigate(target, { replace: true })
+      await navigate(attempted ?? ROUTES.adminHome, { replace: true })
     } catch (error) {
       setFormError(
         error instanceof ApiError
@@ -111,6 +111,13 @@ export function LoginPage() {
             <Button type="submit" className="w-full" loading={isSubmitting}>
               Sign in
             </Button>
+
+            <p className="text-center text-caption text-foreground-muted">
+              Opening a new branch?{' '}
+              <Link to={ROUTES.register} className="underline">
+                Create a branch
+              </Link>
+            </p>
           </div>
         </form>
       </CardContent>

@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { allowAll, permissionCheckFor } from '@/auth/permissions'
 import { TooltipProvider } from '@/components/ui/tooltip'
+
+import { branches } from '@/mocks/seed'
 
 import { Sidebar } from './Sidebar'
 
@@ -13,21 +14,23 @@ function renderSidebar(
   options: {
     path?: string
     collapsed?: boolean
-    can?: ReturnType<typeof permissionCheckFor>
     onToggle?: () => void
   } = {},
 ) {
   const {
-    path = '/admin',
+    path = '/',
     collapsed = false,
-    can = allowAll,
     onToggle = vi.fn(),
   } = options
 
   return render(
     <MemoryRouter initialEntries={[path]}>
       <TooltipProvider delayDuration={0}>
-        <Sidebar collapsed={collapsed} onToggleCollapsed={onToggle} can={can} />
+        <Sidebar
+          collapsed={collapsed}
+          onToggleCollapsed={onToggle}
+          branch={branches[0]!}
+        />
       </TooltipProvider>
     </MemoryRouter>,
   )
@@ -37,12 +40,12 @@ function renderSidebar(
 function StatefulSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   return (
-    <MemoryRouter initialEntries={['/admin']}>
+    <MemoryRouter initialEntries={['/']}>
       <TooltipProvider delayDuration={0}>
         <Sidebar
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((value) => !value)}
-          can={allowAll}
+          branch={branches[0]!}
         />
       </TooltipProvider>
     </MemoryRouter>
@@ -60,7 +63,7 @@ describe('expanded sidebar', () => {
   })
 
   it('marks the current page with aria-current, not colour alone', () => {
-    renderSidebar({ path: '/admin/students' })
+    renderSidebar({ path: '/students' })
     const active = screen.getByRole('link', { name: 'Students' })
     expect(active).toHaveAttribute('aria-current', 'page')
 
@@ -71,7 +74,7 @@ describe('expanded sidebar', () => {
 
   it('keeps a prefixed child route marked on its parent item', () => {
     /* `/admin/students/stu_1` is still the Students section. */
-    renderSidebar({ path: '/admin/students/stu_1' })
+    renderSidebar({ path: '/students/stu_1' })
     expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -81,7 +84,7 @@ describe('expanded sidebar', () => {
 
 describe('collapsible group', () => {
   it('renders a parent with sub-items as a toggle, not a link', () => {
-    renderSidebar({ path: '/admin' })
+    renderSidebar({ path: '/' })
     /*
      * Clicking "Fees" opens the group. If it were a link it would also
      * navigate, which the row does not promise.
@@ -92,7 +95,7 @@ describe('collapsible group', () => {
   })
 
   it('starts open when the group holds the current page', () => {
-    renderSidebar({ path: '/admin/payments' })
+    renderSidebar({ path: '/payments' })
     expect(screen.getByRole('button', { name: /Fees/ })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -107,7 +110,7 @@ describe('collapsible group', () => {
      * back open.
      */
     const user = userEvent.setup()
-    renderSidebar({ path: '/admin/payments' })
+    renderSidebar({ path: '/payments' })
 
     const fees = screen.getByRole('button', { name: /Fees/ })
     expect(fees).toHaveAttribute('aria-expanded', 'true')
@@ -124,7 +127,7 @@ describe('collapsible group', () => {
      * The regression this guards: defaulting the group shut hid Payments and
      * Reports behind a click on every fresh load of the dashboard.
      */
-    renderSidebar({ path: '/admin' })
+    renderSidebar({ path: '/' })
     expect(screen.getByRole('button', { name: /Fees/ })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -135,7 +138,7 @@ describe('collapsible group', () => {
 
   it('stays shut once the operator shuts it', async () => {
     const user = userEvent.setup()
-    renderSidebar({ path: '/admin' })
+    renderSidebar({ path: '/' })
 
     const fees = screen.getByRole('button', { name: /Fees/ })
     await user.click(fees)
@@ -181,38 +184,22 @@ describe('collapse control', () => {
   })
 })
 
-describe('permission filtering', () => {
-  it('drops a whole section when the user has none of its items', () => {
-    renderSidebar({ can: permissionCheckFor('INSTRUCTOR') })
-    const nav = screen.getByRole('navigation', { name: 'Modules' })
-
-    expect(within(nav).getByRole('link', { name: 'Students' })).toBeInTheDocument()
-    expect(within(nav).queryByText('Money')).not.toBeInTheDocument()
-    expect(within(nav).queryByRole('button', { name: /Fees/ })).not.toBeInTheDocument()
-  })
-
-  it('shows nothing at all to a parent, who has no admin permission', () => {
-    renderSidebar({ can: permissionCheckFor('PARENT') })
-    const nav = screen.getByRole('navigation', { name: 'Modules' })
-    expect(within(nav).queryAllByRole('link')).toHaveLength(0)
-  })
-})
-
 describe('active-state precision', () => {
   it('does not leave Dashboard lit on every page in the console', () => {
     /*
-     * `/admin` is a prefix of every admin path, so a prefix match lights the
-     * dashboard on Students, Payments and Reports alike — two active items at
-     * once, and the real one no longer stands out.
+     * The dashboard is `/`, which is a prefix of EVERY path, so a prefix
+     * match lights it on Students, Payments and Reports alike — two active
+     * items at once, and the real one no longer stands out. More acute than
+     * when the console sat under `/admin`.
      */
-    renderSidebar({ path: '/admin/payments' })
+    renderSidebar({ path: '/payments' })
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute(
       'aria-current',
     )
   })
 
   it('still lights Dashboard on the dashboard', () => {
-    renderSidebar({ path: '/admin' })
+    renderSidebar({ path: '/' })
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -220,7 +207,7 @@ describe('active-state precision', () => {
   })
 
   it('gives the solid marker to the page, not to the group holding it', () => {
-    renderSidebar({ path: '/admin/payments' })
+    renderSidebar({ path: '/payments' })
 
     const group = screen.getByRole('button', { name: /Fees/ })
     const leaf = screen.getByRole('link', { name: 'Payments' })
@@ -231,7 +218,7 @@ describe('active-state precision', () => {
   })
 
   it('marks exactly one item as the current page', () => {
-    renderSidebar({ path: '/admin/students' })
+    renderSidebar({ path: '/students' })
     const nav = screen.getByRole('navigation', { name: 'Modules' })
     const current = within(nav)
       .getAllByRole('link')
@@ -245,21 +232,21 @@ describe('active-state precision', () => {
      * Depth is not a reason to say "you are here" more faintly. Both wear the
      * same solid marker; only the group header above is quiet.
      */
-    renderSidebar({ path: '/admin/reports' })
+    renderSidebar({ path: '/reports' })
     const leaf = screen.getByRole('link', { name: 'Reports' })
     expect(leaf).toHaveAttribute('aria-current', 'page')
     expect(leaf.className).toContain('bg-sidebar-active')
   })
 
   it('uses that same marker at the top level', () => {
-    renderSidebar({ path: '/admin/students' })
+    renderSidebar({ path: '/students' })
     expect(screen.getByRole('link', { name: 'Students' }).className).toContain(
       'bg-sidebar-active',
     )
   })
 
   it('opens the Fees group for either of its children', () => {
-    renderSidebar({ path: '/admin/reports' })
+    renderSidebar({ path: '/reports' })
     expect(screen.getByRole('button', { name: /Fees/ })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -274,13 +261,13 @@ describe('rail marks the current page', () => {
      * renders no leaves for a group — so sitting on /admin/payments the rail
      * marked nothing at all.
      */
-    renderSidebar({ path: '/admin/payments', collapsed: true })
+    renderSidebar({ path: '/payments', collapsed: true })
     const group = screen.getByRole('button', { name: /Fees/ })
     expect(group.className).toContain('bg-sidebar-active')
   })
 
   it('still marks a top-level page on the rail', () => {
-    renderSidebar({ path: '/admin/students', collapsed: true })
+    renderSidebar({ path: '/students', collapsed: true })
     expect(screen.getByRole('link', { name: 'Students' }).className).toContain(
       'bg-sidebar-active',
     )

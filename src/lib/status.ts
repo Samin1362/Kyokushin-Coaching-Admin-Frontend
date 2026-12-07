@@ -17,7 +17,11 @@ export interface StatusDescriptor {
 }
 
 export type StatusDomain =
-  'feeStatus' | 'paymentStatus' | 'paymentMethod' | 'studentStatus' | 'role'
+  | 'feeStatus'
+  | 'chargeType'
+  | 'paymentStatus'
+  | 'paymentMethod'
+  | 'studentStatus'
 
 type DomainMap = Readonly<Record<string, StatusDescriptor>>
 
@@ -35,6 +39,26 @@ const FEE_STATUS: DomainMap = {
   DUE: { label: 'Due', tone: 'danger' },
   UPCOMING: { label: 'Upcoming', tone: 'neutral' },
   WAIVED: { label: 'Waived', tone: 'neutral' },
+}
+
+/**
+ * What a charge is for — the school's paper receipt's "On Account of" boxes.
+ *
+ * All neutral. These say what a charge IS, not how it is going; the fee
+ * status beside them is what carries tone, and two coloured pills on one row
+ * would compete for the same glance. `MONTHLY` reads "Monthly fee" rather
+ * than "Monthly" because that is the wording on the form parents already
+ * know.
+ */
+const CHARGE_TYPE: DomainMap = {
+  MONTHLY: { label: 'Monthly fee', tone: 'neutral' },
+  ADMISSION: { label: 'Admission', tone: 'neutral' },
+  REGISTRATION: { label: 'Registration fee', tone: 'neutral' },
+  BELT_TEST: { label: 'Belt test fee', tone: 'neutral' },
+  BELT: { label: 'Belt fee', tone: 'neutral' },
+  DRESS: { label: 'Dress', tone: 'neutral' },
+  CAMP: { label: 'Camp', tone: 'neutral' },
+  OTHER: { label: 'Other', tone: 'neutral' },
 }
 
 /**
@@ -66,19 +90,12 @@ const STUDENT_STATUS: DomainMap = {
   LEFT: { label: 'Left', tone: 'neutral' },
 }
 
-const ROLE: DomainMap = {
-  SUPER_ADMIN: { label: 'Super Admin', tone: 'primary' },
-  FEE_OFFICER: { label: 'Fee Officer', tone: 'info' },
-  INSTRUCTOR: { label: 'Instructor', tone: 'neutral' },
-  PARENT: { label: 'Parent', tone: 'neutral' },
-}
-
 const DOMAINS: Readonly<Record<StatusDomain, DomainMap>> = {
   feeStatus: FEE_STATUS,
+  chargeType: CHARGE_TYPE,
   paymentStatus: PAYMENT_STATUS,
   paymentMethod: PAYMENT_METHOD,
   studentStatus: STUDENT_STATUS,
-  role: ROLE,
 }
 
 /** `PENDING_REVIEW` -> `Pending review`. Used only for unknown values. */

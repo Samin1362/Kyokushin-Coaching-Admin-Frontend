@@ -3,7 +3,7 @@ import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { env } from '@/env'
 import { cn } from '@/lib/cn'
-import type { User } from '@/types/domain'
+import type { Branch, User } from '@/types/domain'
 
 import { AccountMenu } from './AccountMenu'
 import { BrandMark, BrandWordmark } from './Brand'
@@ -11,6 +11,8 @@ import { BrandMark, BrandWordmark } from './Brand'
 export interface TopBarProps {
   onOpenNav: () => void
   user: User
+  /** The branch in play. Named in the wordmark, never guessed. */
+  branch: Branch | null
   onSignOut: () => void
   className?: string
 }
@@ -23,7 +25,7 @@ const ENV_BADGE: Readonly<Record<string, string>> = {
   production: 'bg-danger-soft text-danger-foreground',
 }
 
-export function TopBar({ onOpenNav, user, onSignOut, className }: TopBarProps) {
+export function TopBar({ onOpenNav, user, branch, onSignOut, className }: TopBarProps) {
   const label = env.VITE_ENV_LABEL
 
   return (
@@ -46,8 +48,8 @@ export function TopBar({ onOpenNav, user, onSignOut, className }: TopBarProps) {
 
       {/* Below lg there is no sidebar, so the brand lives here instead. */}
       <span className="flex min-w-0 items-center gap-2 lg:hidden">
-        <BrandMark className="size-6 text-primary" />
-        <BrandWordmark suffix="Admin" muted="text-foreground-muted" />
+        <BrandMark className="h-6 text-primary" />
+        <BrandWordmark suffix={branch?.name ?? 'Admin'} muted="text-foreground-muted" />
       </span>
 
       {label !== 'production' ? (

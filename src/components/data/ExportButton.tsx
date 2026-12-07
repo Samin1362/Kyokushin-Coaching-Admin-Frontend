@@ -88,7 +88,7 @@ export function ExportButton({
         }}
         details={
           <div className="rounded-md border border-border bg-surface-muted px-3 py-2.5">
-            <span className="block text-overline text-foreground-subtle uppercase">
+            <span className="block text-overline text-foreground-muted uppercase">
               Applied filters
             </span>
             <span className="mt-0.5 block text-body">{scopeDescription}</span>

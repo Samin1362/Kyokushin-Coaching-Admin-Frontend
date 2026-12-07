@@ -2,7 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      The school's own kanku, the same mark as the sidebar and the paper
+      receipt. One SVG, no .ico: every browser this app supports takes an SVG
+      favicon, and a second raster copy is a second thing to keep in step.
+
+      The touch icon is a separate PNG on a white plate because iOS
+      composites a transparent one onto BLACK and applies its own rounding —
+      a bare mark there would come out red-on-black with square corners.
+    -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#c6102e" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"

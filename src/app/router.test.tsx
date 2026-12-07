@@ -3,30 +3,28 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { renderRoutes, setViewport, signInAs } from '@tests/renderRoute'
-import type { Role } from '@/types/domain'
 
 import { routes } from './router'
 import { ROUTES } from './routes'
 
 /**
- * What Phase 2 actually promises: signing in as each of the four roles lands
- * in the right shell, shows exactly the right navigation, and every route
+ * What the shell promises: you are either signed in and in the console, or at
+ * the sign-in screen; the navigation offers the whole console; and every path
  * either renders or says honestly why it will not.
  *
  * These mount the SHIPPING route tree with the real AuthProvider and the real
- * MSW backend. Nothing is stubbed, so a permission rule that is wrong in the
- * app is wrong here too.
+ * MSW backend. Nothing is stubbed.
+ *
+ * Gone with §10B.5: every per-role case. There was a block per role asserting
+ * which navigation each saw, which routes each was refused, and which shell
+ * each landed in. One login per branch, one shell, and the thing worth
+ * guarding is no longer "may this person see Reports?" but "can this branch
+ * read another branch's data?" — which is asserted against the API, in
+ * `mocks/handlers/handlers.test.ts`, because that is where it is enforced.
  */
 
 function nav() {
   return screen.getByRole('navigation', { name: 'Modules' })
-}
-
-async function navLabels(): Promise<string[]> {
-  const list = await screen.findByRole('navigation', { name: 'Modules' })
-  return within(list)
-    .getAllByRole('link')
-    .map((link) => link.textContent?.trim() ?? '')
 }
 
 describe('signed out', () => {
@@ -45,160 +43,110 @@ describe('signed out', () => {
     expect(screen.getByLabelText('Mobile number or email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
+
+  it('lets a visitor reach the register screen without signing in', async () => {
+    /* Creating a branch cannot require an account: there is nothing above a
+     * branch that could create one for you (plan.md §10B.6). */
+    renderRoutes(routes, ROUTES.register)
+    expect(
+      await screen.findByRole('button', { name: 'Create branch' }),
+    ).toBeInTheDocument()
+  })
 })
 
-describe('navigation per role', () => {
-  /* These assert on sidebar LABELS, which exist only on the expanded
-   * sidebar — below xl it is a rail of icons. */
+describe('navigation', () => {
+  /* Labels exist only on the expanded sidebar — below xl it is a rail. */
   beforeEach(() => {
     setViewport(true)
   })
 
-  it('shows the super admin everything', async () => {
-    signInAs('SUPER_ADMIN')
+  it('offers the whole console, because there is one kind of account', async () => {
+    signInAs()
     renderRoutes(routes, ROUTES.adminHome)
 
-    const labels = await navLabels()
-    expect(labels).toContain('Dashboard')
-    expect(labels).toContain('Students')
-    expect(labels).toContain('Payments')
-    expect(labels).toContain('Reports')
-    expect(labels).toContain('Settings')
-    expect(within(nav()).getByRole('button', { name: /Fees/ })).toBeInTheDocument()
+    const list = await screen.findByRole('navigation', { name: 'Modules' })
+    expect(within(list).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(within(list).getByRole('link', { name: 'Students' })).toBeInTheDocument()
+    expect(within(list).getByRole('button', { name: /Fees/ })).toBeInTheDocument()
+    expect(within(list).getByRole('link', { name: 'Settings' })).toBeInTheDocument()
   })
 
-  it('hides Settings from the fee officer', async () => {
-    signInAs('FEE_OFFICER')
+  it('names the signed-in branch in the shell', async () => {
+    signInAs('usr_gulshan')
     renderRoutes(routes, ROUTES.adminHome)
-
-    const labels = await navLabels()
-    expect(labels).toContain('Dashboard')
-    expect(labels).toContain('Students')
-    expect(labels).toContain('Payments')
-    expect(labels).toContain('Reports')
-    expect(labels).not.toContain('Settings')
-  })
-
-  it('leaves the instructor with Students alone — and no Money section', async () => {
-    signInAs('INSTRUCTOR')
-    renderRoutes(routes, ROUTES.students)
-
-    const labels = await navLabels()
-    expect(labels).toEqual(['Students'])
-
-    /* The section headings must go too. An empty "Money" heading would imply
-     * the instructor is missing something rather than not having it. */
-    expect(within(nav()).queryByText('Money')).not.toBeInTheDocument()
-    expect(within(nav()).queryByText('Overview')).not.toBeInTheDocument()
-    expect(within(nav()).getByText('School')).toBeInTheDocument()
-  })
-})
-
-describe('shell separation', () => {
-  it('redirects a parent who lands on the admin console to their portal', async () => {
-    signInAs('PARENT')
-    const { router } = renderRoutes(routes, ROUTES.adminHome)
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.portalHome)
-    })
-    expect(
-      await screen.findByRole('heading', { name: 'My children' }),
-    ).toBeInTheDocument()
-    // A parent has no sidebar at all.
-    expect(
-      screen.queryByRole('navigation', { name: 'Modules' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('redirects staff who land on the portal to the console', async () => {
-    signInAs('FEE_OFFICER')
-    const { router } = renderRoutes(routes, ROUTES.portalHome)
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.adminHome)
-    })
-  })
-})
-
-describe('permission gates', () => {
-  it('shows the instructor the forbidden state on a route they lack, not a redirect', async () => {
-    signInAs('INSTRUCTOR')
-    const { router } = renderRoutes(routes, ROUTES.payments)
 
     /*
-     * Deliberately NOT a redirect. The instructor is signed in and followed a
-     * real link; bouncing them silently to a dashboard reads as a bug, and
-     * the shell has to stay so they can navigate away.
+     * The one thing a desk officer must be able to read before touching
+     * money: whose book is open. Three branches share this interface and
+     * look otherwise identical.
      */
-    expect(await screen.findByText(/do not have access/i)).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe(ROUTES.payments)
-    expect(nav()).toBeInTheDocument()
-  })
-
-  /*
-   * The allowed cases assert the page's OWN heading rather than a shared
-   * marker. While these routes were placeholders they all rendered the same
-   * "Built in Phase N" text, so the test could not tell a correctly gated
-   * route from one rendering the wrong screen.
-   */
-  it.each([
-    ['SUPER_ADMIN' as Role, ROUTES.settings, /^Settings$/],
-    ['FEE_OFFICER' as Role, ROUTES.settings, null],
-    ['FEE_OFFICER' as Role, ROUTES.reports, /^Reports$/],
-    ['INSTRUCTOR' as Role, ROUTES.reports, null],
-    ['INSTRUCTOR' as Role, ROUTES.students, /^Students$/],
-  ])('%s at %s → heading %s', async (role, path, heading) => {
-    signInAs(role)
-    renderRoutes(routes, path)
-
-    if (heading) {
-      await waitFor(() => {
-        expect(screen.queryByText(/do not have access/i)).not.toBeInTheDocument()
-      })
-      expect(
-        await screen.findByRole('heading', { level: 1, name: heading }),
-      ).toBeInTheDocument()
-    } else {
-      expect(await screen.findByText(/do not have access/i)).toBeInTheDocument()
-    }
+    expect(await screen.findAllByText('Gulshan Branch')).not.toHaveLength(0)
   })
 })
 
-describe('unknown routes', () => {
-  it('keeps the console chrome on an unknown admin path', async () => {
-    signInAs('SUPER_ADMIN')
-    renderRoutes(routes, '/admin/does-not-exist')
+describe('routes', () => {
+  beforeEach(() => {
+    setViewport(true)
+  })
+
+  it.each([
+    [ROUTES.students, /^Students$/],
+    [ROUTES.payments, /^Payments$/],
+    [ROUTES.reports, /^Reports$/],
+    [ROUTES.settings, /^Settings$/],
+  ])('renders %s for the branch login', async (path, heading) => {
+    signInAs()
+    renderRoutes(routes, path)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: heading }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the console chrome on an unknown path', async () => {
+    signInAs()
+    renderRoutes(routes, '/does-not-exist')
 
     expect(await screen.findByText(/not found/i)).toBeInTheDocument()
     /* The sidebar survives, so the operator can get out. */
     expect(nav()).toBeInTheDocument()
   })
-
-  it('sends an unknown top-level path to the role’s own front door', async () => {
-    signInAs('FEE_OFFICER')
-    const { router } = renderRoutes(routes, '/nonsense')
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.adminHome)
-    })
-  })
 })
 
 describe('signing in', () => {
-  it('lands a parent in the portal and staff in the console', async () => {
+  it('lands the branch login in the console', async () => {
     const user = userEvent.setup()
     const { router } = renderRoutes(routes, ROUTES.login)
 
     await user.type(
       screen.getByLabelText('Mobile number or email'),
-      'rahman@example.test',
+      'mohakhali@kyokushin.test',
     )
     await user.type(screen.getByLabelText('Password'), 'anything')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.portalHome)
+      expect(router.state.location.pathname).toBe(ROUTES.adminHome)
+    })
+  })
+
+  it('returns them to the page they were trying to reach', async () => {
+    const user = userEvent.setup()
+    const { router } = renderRoutes(routes, ROUTES.payments)
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(ROUTES.login)
+    })
+
+    await user.type(
+      screen.getByLabelText('Mobile number or email'),
+      'mohakhali@kyokushin.test',
+    )
+    await user.type(screen.getByLabelText('Password'), 'anything')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(ROUTES.payments)
     })
   })
 
@@ -215,27 +163,5 @@ describe('signing in', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/do not match/i)
-  })
-
-  it('refuses to return staff to an attempted parent route, and vice versa', async () => {
-    const user = userEvent.setup()
-    /* A parent's session expired on an admin URL. After signing in they must
-     * go to their portal, not back to a console they cannot use. */
-    const { router } = renderRoutes(routes, ROUTES.payments)
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.login)
-    })
-
-    await user.type(
-      screen.getByLabelText('Mobile number or email'),
-      'rahman@example.test',
-    )
-    await user.type(screen.getByLabelText('Password'), 'anything')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(ROUTES.portalHome)
-    })
   })
 })

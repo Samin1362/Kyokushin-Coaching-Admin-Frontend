@@ -45,7 +45,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         tabIndex={-1}
         className={cn(
           'absolute top-1/2 right-1 -translate-y-1/2 rounded-sm p-1.5',
-          'text-foreground-subtle transition-colors hover:text-foreground',
+          'text-foreground-muted transition-colors hover:text-foreground',
         )}
       >
         {visible ? (

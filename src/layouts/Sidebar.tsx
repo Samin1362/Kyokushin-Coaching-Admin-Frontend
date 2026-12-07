@@ -9,8 +9,8 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { PermissionCheck } from '@/auth/permissions'
 import { cn } from '@/lib/cn'
+import type { Branch } from '@/types/domain'
 
 import { BrandMark, BrandWordmark } from './Brand'
 import { NAV_SECTIONS, type NavChild, type NavItem } from './navigation'
@@ -19,7 +19,8 @@ export interface SidebarProps {
   /** Expanded (labels) vs rail (icons only). Ignored in drawer mode. */
   collapsed: boolean
   onToggleCollapsed: () => void
-  can: PermissionCheck
+  /** The branch in play. Named under the wordmark. */
+  branch: Branch | null
   /** Drawer mode renders labels regardless of `collapsed`. */
   variant?: 'fixed' | 'drawer'
   /** Called after navigation so the mobile drawer closes itself. */
@@ -63,7 +64,7 @@ function isChildActive(child: NavChild, pathname: string): boolean {
 export function Sidebar({
   collapsed,
   onToggleCollapsed,
-  can,
+  branch,
   variant = 'fixed',
   onNavigate,
   className,
@@ -94,17 +95,18 @@ export function Sidebar({
     setOpenOverrides((current) => ({ ...current, [key]: open }))
   }
 
-  const sections = NAV_SECTIONS.map((section) => ({
-    ...section,
-    items: section.items.filter((item) => !item.permission || can(item.permission)),
-  })).filter((section) => section.items.length > 0)
+  /*
+   * No filtering. Every item is reachable by every account: one login per
+   * branch, and it may do everything inside that branch (plan.md §10B.5).
+   * This used to drop items the acting user lacked permission for, and drop
+   * a section left empty — a question with only one answer now.
+   */
+  const sections = NAV_SECTIONS
 
   function renderItem(item: NavItem) {
     const active = isItemActive(item, pathname)
     const Icon = item.icon
-    const children = item.children?.filter(
-      (child) => !child.permission || can(child.permission),
-    )
+    const children = item.children
     const hasChildren = Boolean(children && children.length > 0)
     const expanded = hasChildren && (openOverrides[item.to] ?? true)
 
@@ -309,7 +311,7 @@ export function Sidebar({
         {showLabels ? (
           <span className="flex min-w-0 items-center gap-2 text-sidebar-foreground">
             <BrandMark className="text-sidebar-active" />
-            <BrandWordmark suffix="Admin" muted="text-sidebar-muted" />
+            <BrandWordmark suffix={branch?.name ?? 'Admin'} muted="text-sidebar-muted" />
           </span>
         ) : null}
 

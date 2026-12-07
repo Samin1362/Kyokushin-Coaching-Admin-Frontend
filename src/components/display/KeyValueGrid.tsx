@@ -50,7 +50,7 @@ export function KeyValueGrid({ items, columns = 3, className }: KeyValueGridProp
             item.full ? 'sm:col-span-full' : undefined,
           )}
         >
-          <dt className="text-overline text-foreground-subtle uppercase">
+          <dt className="text-overline text-foreground-muted uppercase">
             {item.label}
           </dt>
           <dd className="text-body break-words">{item.value}</dd>

@@ -1,11 +1,18 @@
-import { Banknote, CreditCard, Landmark, Smartphone, Wallet } from 'lucide-react'
+import { Banknote, CreditCard, Landmark, Wallet } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 import { statusLabel } from '@/lib/status'
 
+/*
+ * `Wallet` for the mobile-money methods, not `Smartphone`: lucide's phone is
+ * a plain rounded rectangle, and at 16px beside text it is indistinguishable
+ * from the tofu box a browser draws for a missing glyph. An icon that reads
+ * as a rendering failure is worse than no icon, and this one sits on a
+ * printed receipt.
+ */
 const METHOD_ICONS = {
-  BKASH: Smartphone,
-  NAGAD: Smartphone,
+  BKASH: Wallet,
+  NAGAD: Wallet,
   BANK: Landmark,
   CARD: CreditCard,
   CASH: Banknote,

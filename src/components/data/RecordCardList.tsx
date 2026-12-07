@@ -126,7 +126,7 @@ export function RecordCardList<TRow>({
                        * when read out of context.
                        */
                       aria-label={rowLabel ? `View ${rowLabel(row)}` : 'View record'}
-                      className="-m-1 touch-target rounded-sm p-1 text-foreground-subtle hover:text-foreground"
+                      className="-m-1 touch-target rounded-sm p-1 text-foreground-muted hover:text-foreground"
                     >
                       <ChevronRight className="size-4" aria-hidden="true" />
                     </button>

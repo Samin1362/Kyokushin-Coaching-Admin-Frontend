@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { statusLabel } from '@/lib/status'
 import type { User } from '@/types/domain'
 
 /** The signed-in identity and the way out. Shared by both shells. */
@@ -31,7 +30,7 @@ export function AccountMenu({
         <DropdownMenuLabel>
           <span className="block truncate text-body-strong">{user.name}</span>
           <span className="block text-caption text-foreground-muted">
-            {statusLabel('role', user.role)}
+            {user.email ?? user.mobile}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

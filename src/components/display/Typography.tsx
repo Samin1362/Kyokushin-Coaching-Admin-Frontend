@@ -69,7 +69,7 @@ export function Overline({ as, className, ...props }: TextProps<ElementType>) {
   const Comp = as ?? 'span'
   return (
     <Comp
-      className={cn('text-overline text-foreground-subtle uppercase', className)}
+      className={cn('text-overline text-foreground-muted uppercase', className)}
       {...props}
     />
   )

@@ -1,3 +1,6 @@
+import { chargeName, chargeNameShort } from '@/lib/charge'
+import type { Charge } from '@/types/domain'
+
 import { cn } from '@/lib/cn'
 import { formatBillingMonth, formatBillingMonthShort } from '@/lib/datetime'
 
@@ -35,4 +38,37 @@ export function MonthLabel({
       {text}
     </time>
   )
+}
+
+/**
+ * A charge's name, as a month when it is one.
+ *
+ * A monthly fee keeps its `<time dateTime="2026-01">`, which is what makes
+ * the ledger machine-readable and reads correctly to a screen reader. A belt
+ * test fee is not a date and must not pretend to be one, so it renders as
+ * plain text — wrapping "Belt test fee" in a `<time>` would be a lie the
+ * markup tells on every row.
+ */
+export function ChargeLabel({
+  charge,
+  variant = 'long',
+  className,
+}: {
+  charge: Pick<Charge, 'type' | 'label' | 'year' | 'month'>
+  variant?: 'long' | 'short'
+  className?: string
+}) {
+  if (charge.type === 'MONTHLY' && charge.year !== null && charge.month !== null) {
+    return (
+      <MonthLabel
+        year={charge.year}
+        month={charge.month}
+        variant={variant}
+        {...(className === undefined ? {} : { className })}
+      />
+    )
+  }
+
+  const text = variant === 'short' ? chargeNameShort(charge) : chargeName(charge)
+  return <span className={className}>{text}</span>
 }

@@ -8,8 +8,21 @@ import { Card, CardContent } from '@/components/ui/card'
 import { formatDate } from '@/lib/datetime'
 import type { Payment } from '@/types/domain'
 
-/** Every claim this parent has submitted, newest first. */
-export function PaymentHistory({ rows }: { rows: readonly Payment[] }) {
+/**
+ * A student's payments, newest first.
+ *
+ * The `receiptHref` prop is a leftover from two shells: a parent's receipt
+ * path and the office's were different routes, so each passed its own. There
+ * is one route again, and the default is it — the prop stays only because
+ * removing it buys nothing.
+ */
+export function PaymentHistory({
+  rows,
+  receiptHref = ROUTES.receipt,
+}: {
+  rows: readonly Payment[]
+  receiptHref?: (receiptId: string) => string
+}) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -50,7 +63,7 @@ export function PaymentHistory({ rows }: { rows: readonly Payment[] }) {
 
               {payment.receiptId ? (
                 <Button variant="outline" size="sm" asChild>
-                  <Link to={ROUTES.receipt(payment.receiptId)}>Receipt</Link>
+                  <Link to={receiptHref(payment.receiptId)}>Receipt</Link>
                 </Button>
               ) : null}
             </li>

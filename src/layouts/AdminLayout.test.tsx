@@ -8,7 +8,7 @@ import { renderRoutes, setViewport, signInAs } from '@tests/renderRoute'
 describe('sidebar width default', () => {
   it('starts as a rail below xl, where 264px would crowd the content', () => {
     setViewport(false)
-    signInAs('SUPER_ADMIN')
+    signInAs()
     renderRoutes(routes, ROUTES.adminHome)
 
     /* Collapsed, so the control offers to expand. */
@@ -19,7 +19,7 @@ describe('sidebar width default', () => {
 
   it('starts expanded at xl and up, where there is room', () => {
     setViewport(true)
-    signInAs('SUPER_ADMIN')
+    signInAs()
     renderRoutes(routes, ROUTES.adminHome)
 
     expect(
@@ -31,7 +31,7 @@ describe('sidebar width default', () => {
     /* The operator collapsed it on a wide screen; that must stick. */
     setViewport(true)
     window.localStorage.setItem('kyokushin.admin.sidebarCollapsed', 'true')
-    signInAs('SUPER_ADMIN')
+    signInAs()
     renderRoutes(routes, ROUTES.adminHome)
 
     expect(
@@ -42,7 +42,7 @@ describe('sidebar width default', () => {
   it('obeys a stored choice to stay expanded on a narrow screen too', () => {
     setViewport(false)
     window.localStorage.setItem('kyokushin.admin.sidebarCollapsed', 'false')
-    signInAs('SUPER_ADMIN')
+    signInAs()
     renderRoutes(routes, ROUTES.adminHome)
 
     expect(

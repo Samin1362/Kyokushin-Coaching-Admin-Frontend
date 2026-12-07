@@ -291,7 +291,7 @@ function ConfirmActionForm({
       <div className="-m-1.5 min-h-0 scroll-p-2 space-y-4 overflow-y-auto p-1.5">
         {/* Target — the operator must see exactly what they are acting on. */}
         <div className="rounded-md border border-border bg-surface-muted px-3 py-2.5">
-          <span className="block text-overline text-foreground-subtle uppercase">
+          <span className="block text-overline text-foreground-muted uppercase">
             Target
           </span>
           <span className="mt-0.5 block text-body font-medium break-words">

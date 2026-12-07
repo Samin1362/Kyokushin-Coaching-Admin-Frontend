@@ -1,58 +1,88 @@
-import { Pencil } from 'lucide-react'
+import { Banknote, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { PERMISSIONS } from '@/auth/permissions'
-import { useAuth } from '@/auth/useAuth'
-import { MoneyAmount, MonthLabel, StatusBadge } from '@/components/display'
+import { ChargeLabel, MoneyAmount, StatusBadge } from '@/components/display'
 import { ConfirmActionDialog, EmptyState } from '@/components/feedback'
 import { FormField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
-import { formatBillingMonth } from '@/lib/datetime'
+import { chargeName, compareChargesOldestFirst } from '@/lib/charge'
 import { paisaToDecimalString, takaToPaisa, TAKA_SIGN } from '@/lib/format'
-import type { FeePeriod } from '@/types/domain'
+import type { Charge } from '@/types/domain'
 
-import { useAdjustFee } from './queries'
+import { RaiseChargeDialog } from './RaiseChargeDialog'
+import { RecordPaymentDialog } from './RecordPaymentDialog'
+import { useAdjustFee, useDeleteCharge } from './queries'
+
+/** Does this charge belong to a month? Only `MONTHLY` does. */
+function isMonthly(charge: Charge): boolean {
+  return charge.type === 'MONTHLY'
+}
 
 /**
- * The month ledger, with the office's two levers: adjust the fee, or waive it.
+ * The charge ledger, with the office's levers: adjust, waive or remove.
  *
- * Waiving sets the fee to whatever was already paid — so the month owes
+ * Waiving sets the fee to whatever was already paid — so the charge owes
  * nothing without pretending money arrived. Zeroing what was paid instead
  * would erase a real part-payment and the receipt that proves it.
  */
 export function AdminFeeLedger({
   studentId,
+  studentName,
   rows,
   outstandingPaisa,
 }: {
   studentId: string
-  rows: readonly FeePeriod[]
+  studentName: string
+  rows: readonly Charge[]
   outstandingPaisa: number
 }) {
-  const { can } = useAuth()
   const adjust = useAdjustFee(studentId)
-  const mayManage = can(PERMISSIONS.feesManage)
+  const remove = useDeleteCharge(studentId)
 
-  const [editing, setEditing] = useState<FeePeriod | null>(null)
-  const [waiving, setWaiving] = useState<FeePeriod | null>(null)
+  const [raising, setRaising] = useState(false)
+  const [editing, setEditing] = useState<Charge | null>(null)
+  const [waiving, setWaiving] = useState<Charge | null>(null)
+  const [removing, setRemoving] = useState<Charge | null>(null)
+  /* The charge the office is taking money for, if they started here. */
+  const [takingFor, setTakingFor] = useState<Charge | null>(null)
   const [feeText, setFeeText] = useState('')
   const [feeError, setFeeError] = useState<string | null>(null)
 
+  /*
+   * An empty ledger still gets the button. A student on leave is not billed
+   * monthly, but the school can still charge them for a camp — and the
+   * admission fee is raised before the first month exists.
+   */
   if (rows.length === 0) {
     return (
-      <EmptyState
-        title="No fees generated"
-        description="A student on leave or who has left is not billed."
-      />
+      <>
+        <EmptyState
+          title="No fees generated"
+          description="A student on leave or who has left is not billed monthly."
+          action={
+            <Button variant="secondary" onClick={() => setRaising(true)}>
+              <Plus />
+              Add a charge
+            </Button>
+          }
+        />
+        <RaiseChargeDialog
+          studentId={studentId}
+          studentName={studentName}
+          open={raising}
+          onOpenChange={setRaising}
+        />
+      </>
     )
   }
 
-  const ordered = [...rows].sort((a, b) => b.year - a.year || b.month - a.month)
+  /* Newest first, the reverse of the order money settles in. */
+  const ordered = [...rows].sort((a, b) => compareChargesOldestFirst(b, a))
 
-  function openEdit(period: FeePeriod) {
+  function openEdit(period: Charge) {
     setEditing(period)
     setFeeText(paisaToDecimalString(period.feePaisa))
     setFeeError(null)
@@ -61,15 +91,28 @@ export function AdminFeeLedger({
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="flex items-baseline justify-between gap-4">
-          <span className="text-body text-foreground-muted">Outstanding</span>
-          {outstandingPaisa === 0 ? (
-            <span className="text-h3">Up to date</span>
-          ) : (
-            <MoneyAmount paisa={outstandingPaisa} size="lg" tone="due" />
-          )}
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-baseline gap-4">
+            <span className="text-body text-foreground-muted">Outstanding</span>
+            {outstandingPaisa === 0 ? (
+              <span className="text-h3">Up to date</span>
+            ) : (
+              <MoneyAmount paisa={outstandingPaisa} size="lg" tone="due" />
+            )}
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setRaising(true)}>
+            <Plus />
+            Add a charge
+          </Button>
         </CardContent>
       </Card>
+
+      <RaiseChargeDialog
+        studentId={studentId}
+        studentName={studentName}
+        open={raising}
+        onOpenChange={setRaising}
+      />
 
       <Card className="overflow-hidden">
         <CardContent className="p-0">
@@ -90,7 +133,11 @@ export function AdminFeeLedger({
             className="hidden grid-cols-[1fr_repeat(3,6rem)_6rem_7rem] items-center gap-x-4 border-b border-border bg-surface-muted px-4 py-2.5 sm:grid"
             aria-hidden="true"
           >
-            <span className="text-overline text-foreground-muted uppercase">Month</span>
+            {/* "Charge", not "Month": this column now holds belt tests and camps
+             * as well as the twelve monthly fees. */}
+            <span className="text-overline text-foreground-muted uppercase">
+              Charge
+            </span>
             <span className="text-right text-overline text-foreground-muted uppercase">
               Fee
             </span>
@@ -116,11 +163,7 @@ export function AdminFeeLedger({
                   row.duePaisa > 0 && 'bg-danger-soft/30',
                 )}
               >
-                <MonthLabel
-                  year={row.year}
-                  month={row.month}
-                  className="text-body-strong"
-                />
+                <ChargeLabel charge={row} className="text-body-strong" />
 
                 {/* Stacked label+value below sm; bare aligned figures above. */}
                 <div className="mt-2 flex gap-6 sm:mt-0 sm:contents">
@@ -162,13 +205,31 @@ export function AdminFeeLedger({
                   {/* Always rendered, so the actions column keeps its width and
                       a row without a Waive button does not shift the others. */}
                   <div className="flex justify-end gap-1">
-                    {mayManage && row.status !== 'WAIVED' ? (
+                    {row.status !== 'WAIVED' ? (
                       <>
+                        {/*
+                         * Take the money right here.
+                         *
+                         * The office is already looking at the charge. Making
+                         * them leave for the Payments page and find the same
+                         * student in a list of everyone is the step where the
+                         * wrong student gets credited.
+                         */}
+                        {row.duePaisa > 0 ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setTakingFor(row)}
+                            aria-label={`Take payment for ${chargeName(row)}`}
+                          >
+                            <Banknote />
+                          </Button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(row)}
-                          aria-label={`Adjust the fee for ${formatBillingMonth(row)}`}
+                          aria-label={`Adjust the fee for ${chargeName(row)}`}
                         >
                           <Pencil />
                         </Button>
@@ -177,9 +238,28 @@ export function AdminFeeLedger({
                             variant="ghost"
                             size="sm"
                             onClick={() => setWaiving(row)}
-                            aria-label={`Waive ${formatBillingMonth(row)}`}
+                            aria-label={`Waive ${chargeName(row)}`}
                           >
                             Waive
+                          </Button>
+                        ) : null}
+                        {/*
+                         * Remove, for a charge raised by mistake.
+                         *
+                         * Only on a ONE-OFF charge with nothing paid against
+                         * it. A month is generated by billing and deleting
+                         * one would simply regenerate; a charge money has
+                         * landed on must be waived instead, which keeps the
+                         * payment and the receipt the parent is holding.
+                         */}
+                        {!isMonthly(row) && row.paidPaisa === 0 ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setRemoving(row)}
+                            aria-label={`Remove ${chargeName(row)}`}
+                          >
+                            <Trash2 />
                           </Button>
                         ) : null}
                       </>
@@ -200,8 +280,8 @@ export function AdminFeeLedger({
           }}
           severity="warning"
           title="Adjust the fee"
-          target={formatBillingMonth(editing)}
-          effect="Changes what this month costs. Anything already paid stays paid, and the amount due is recalculated."
+          target={chargeName(editing)}
+          effect={`Changes what ${isMonthly(editing) ? 'this month' : 'this charge'} costs. Anything already paid stays paid, and the amount due is recalculated.`}
           reason="none"
           confirmLabel="Save fee"
           loading={adjust.isPending}
@@ -209,7 +289,10 @@ export function AdminFeeLedger({
           fields={
             <FormField
               id="fee-amount"
-              label="Monthly fee"
+              /* The field is named for the charge in front of the officer.
+               * Labelling a camp fee "Monthly fee" is simply false, and it
+               * is the label they read before typing a number. */
+              label={isMonthly(editing) ? 'Monthly fee' : 'Amount'}
               required
               {...(feeError ? { error: feeError } : {})}
             >
@@ -237,9 +320,39 @@ export function AdminFeeLedger({
               return
             }
             adjust.mutate(
-              { feePeriodId: editing.id, feePaisa: paisa },
+              { chargeId: editing.id, feePaisa: paisa },
               { onSuccess: () => setEditing(null) },
             )
+          }}
+        />
+      ) : null}
+
+      {takingFor ? (
+        <RecordPaymentDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setTakingFor(null)
+          }}
+          forStudentId={studentId}
+          forChargeIds={[takingFor.id]}
+        />
+      ) : null}
+
+      {removing ? (
+        <ConfirmActionDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setRemoving(null)
+          }}
+          severity="critical"
+          title="Remove this charge"
+          target={chargeName(removing)}
+          effect="Deletes it outright, as though it had never been raised. Use this for a charge entered by mistake — to forgive a real debt, waive it instead so the record survives."
+          reason="none"
+          confirmLabel="Remove charge"
+          loading={remove.isPending}
+          onConfirm={() => {
+            remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })
           }}
         />
       ) : null}
@@ -251,16 +364,16 @@ export function AdminFeeLedger({
             if (!next) setWaiving(null)
           }}
           severity="critical"
-          title="Waive this month"
-          target={formatBillingMonth(waiving)}
-          effect="The month stops being owed. Anything already paid stays paid and keeps its receipt — this forgives the remainder, it does not refund."
+          title={isMonthly(waiving) ? 'Waive this month' : 'Waive this charge'}
+          target={chargeName(waiving)}
+          effect={`${isMonthly(waiving) ? 'The month' : 'The charge'} stops being owed. Anything already paid stays paid and keeps its receipt — this forgives the remainder, it does not refund.`}
           reason="required"
-          reasonHint="Recorded against this fee period. Say why the school is forgiving it."
+          reasonHint="Recorded against this charge. Say why the school is forgiving it."
           confirmLabel="Waive fee"
           loading={adjust.isPending}
           onConfirm={() => {
             adjust.mutate(
-              { feePeriodId: waiving.id, waive: true },
+              { chargeId: waiving.id, waive: true },
               { onSuccess: () => setWaiving(null) },
             )
           }}

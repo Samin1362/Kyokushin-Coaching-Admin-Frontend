@@ -3,24 +3,26 @@
  *
  * Nothing hard-codes a URL string: a link written by hand is a link that
  * silently rots when a path changes.
+ *
+ * ONE CONSOLE (plan.md §10B.2). The `/admin` prefix is gone — there is only
+ * one console, so prefixing every route with the name of the only thing it
+ * could be was noise. The parent portal is gone with it, and with it the two
+ * receipt paths: there is one receipt route again, reachable by the only kind
+ * of account there is.
  */
 export const ROUTES = {
   login: '/login',
+  register: '/register',
 
-  /* Parent portal — "My Karate Portal" */
-  portalHome: '/',
-  child: (studentId: string) => `/child/${studentId}`,
-  childPay: (studentId: string) => `/child/${studentId}/pay`,
+  /* The console */
+  adminHome: '/',
+  students: '/students',
+  studentNew: '/students/new',
+  student: (studentId: string) => `/students/${studentId}`,
+  payments: '/payments',
+  reports: '/reports',
+  settings: '/settings',
   receipt: (receiptId: string) => `/receipt/${receiptId}`,
-
-  /* Admin console */
-  adminHome: '/admin',
-  students: '/admin/students',
-  studentNew: '/admin/students/new',
-  student: (studentId: string) => `/admin/students/${studentId}`,
-  payments: '/admin/payments',
-  reports: '/admin/reports',
-  settings: '/admin/settings',
 
   /* Dev only */
   design: '/design',
@@ -28,8 +30,8 @@ export const ROUTES = {
 
 /** Static prefixes, for nav active-state matching. */
 export const ROUTE_PREFIX = {
-  students: '/admin/students',
-  payments: '/admin/payments',
-  reports: '/admin/reports',
-  settings: '/admin/settings',
+  students: '/students',
+  payments: '/payments',
+  reports: '/reports',
+  settings: '/settings',
 } as const

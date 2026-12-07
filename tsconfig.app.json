@@ -37,5 +37,9 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests"],
+  /* Node-side tests live in tsconfig.test-node.json — this project has no
+   * `node` types on purpose, and that is what keeps `process.env` out of the
+   * application. */
+  "exclude": ["tests/e2e", "tests/tokens.contrast.test.ts"]
 }

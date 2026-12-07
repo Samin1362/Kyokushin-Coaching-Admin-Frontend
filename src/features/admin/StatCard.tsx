@@ -13,7 +13,7 @@ export interface StatCardProps {
   money?: boolean
   icon: LucideIcon
   hint?: string
-  /** Makes the whole card a link — used by the pending-verification count. */
+  /** Makes the whole card a link, hit area and all. */
   to?: string
   tone?: 'default' | 'due' | 'attention'
   className?: string
@@ -46,18 +46,33 @@ export function StatCard({
     ? (next: number) => formatTaka(Math.round(next / 100) * 100)
     : (next: number) => formatCount(Math.round(next))
 
+  /*
+   * Tighter on a phone, where these sit two across in ~155px.
+   *
+   * `text-h2` at that width pushed "৳4,400" to the edge of its card and
+   * wrapped the longer labels to three lines. The figure stays the biggest
+   * thing in the card at either size — it is what the card is for — but it
+   * does not have to be the same size on a phone as on a 27" monitor.
+   */
   const body = (
-    <CardContent className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
+    <CardContent className="space-y-1.5 py-1 sm:space-y-2 sm:py-0">
+      <div className="flex items-start justify-between gap-2">
         <span className="text-caption text-foreground-muted">{label}</span>
-        <Icon className="size-4 shrink-0 text-foreground-muted" aria-hidden="true" />
+        <Icon
+          /* Hidden at 2-up: at this width the icon was taking room from the
+           * label, and it labels nothing the words do not already say. */
+          className="hidden size-4 shrink-0 text-foreground-muted sm:block"
+          aria-hidden="true"
+        />
       </div>
       <CountUp
         value={value}
         format={format}
-        className={cn('block tabular text-h2', TONE[tone])}
+        className={cn('block tabular text-h3 sm:text-h2', TONE[tone])}
       />
-      {hint ? <p className="text-caption text-foreground-muted">{hint}</p> : null}
+      {hint ? (
+        <p className="text-caption text-foreground-muted">{hint}</p>
+      ) : null}
     </CardContent>
   )
 

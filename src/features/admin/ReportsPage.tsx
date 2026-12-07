@@ -1,11 +1,10 @@
 import { Download } from 'lucide-react'
 import { useState } from 'react'
 
-import { PERMISSIONS } from '@/auth/permissions'
-import { useAuth } from '@/auth/useAuth'
 import {
   BeltChip,
   DetailTabs,
+  ChargeLabel,
   MoneyAmount,
   MonthLabel,
   PageHeader,
@@ -15,6 +14,7 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { chargeName } from '@/lib/charge'
 import { formatBillingMonth, formatDate } from '@/lib/datetime'
 import { formatCount, formatRatioPercent } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
@@ -37,9 +37,6 @@ function ExportBar({
   count: number
   onExport: () => void
 }) {
-  const { can } = useAuth()
-  if (!can(PERMISSIONS.reportsExport)) return null
-
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-caption text-foreground-muted">
@@ -195,10 +192,10 @@ function DuesReport() {
     { header: 'Student ID', value: (row) => row.code },
     { header: 'Name', value: (row) => row.name },
     { header: 'Class', value: (row) => row.schoolClass },
-    { header: 'Months due', value: (row) => row.monthsDue },
+    { header: 'Charges due', value: (row) => row.chargesDue },
     {
       header: 'Oldest unpaid',
-      value: (row) => (row.oldest ? formatBillingMonth(row.oldest) : ''),
+      value: (row) => (row.oldest ? chargeName(row.oldest) : ''),
     },
     { header: 'Outstanding', value: (row) => money(row.outstandingPaisa) },
   ]
@@ -222,18 +219,13 @@ function DuesReport() {
           { header: 'Name', cell: (row) => row.name },
           { header: 'Class', cell: (row) => row.schoolClass || '—' },
           {
-            header: 'Months due',
+            header: 'Charges due',
             align: 'right',
-            cell: (row) => formatCount(row.monthsDue),
+            cell: (row) => formatCount(row.chargesDue),
           },
           {
             header: 'Oldest unpaid',
-            cell: (row) =>
-              row.oldest ? (
-                <MonthLabel year={row.oldest.year} month={row.oldest.month} />
-              ) : (
-                '—'
-              ),
+            cell: (row) => (row.oldest ? <ChargeLabel charge={row.oldest} /> : '—'),
           },
           {
             header: 'Outstanding',

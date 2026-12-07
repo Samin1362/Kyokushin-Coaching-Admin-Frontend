@@ -338,11 +338,6 @@ export default function DesignGallery() {
             <StatusBadge key={value} domain="studentStatus" value={value} />
           ))}
         </Row>
-        <Row label="Roles">
-          {['SUPER_ADMIN', 'FEE_OFFICER', 'INSTRUCTOR', 'PARENT'].map((value) => (
-            <StatusBadge key={value} domain="role" value={value} />
-          ))}
-        </Row>
         <Row label="Dot variant, and an unknown value">
           <StatusBadge domain="feeStatus" value="DUE" variant="dot" />
           <StatusBadge domain="feeStatus" value="SOME_NEW_STATE" />

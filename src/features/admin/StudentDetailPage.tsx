@@ -1,10 +1,11 @@
 import { useParams } from 'react-router'
 
 import { ApiError } from '@/api/client'
+import { ROUTES } from '@/app/routes'
 import { BeltChip, DetailTabs, PageHeader, StatusBadge } from '@/components/display'
 import { ErrorState, LoadingState, NotFoundState } from '@/components/feedback'
-import { ProfileTab } from '@/features/portal/ProfileTab'
-import { PaymentHistory } from '@/features/portal/PaymentHistory'
+import { PaymentHistory } from './PaymentHistory'
+import { ProfileTab } from './ProfileTab'
 
 import { AdminFeeLedger } from './AdminFeeLedger'
 import { useStudent, useStudentFees, useStudentPayments } from './queries'
@@ -55,6 +56,7 @@ export function StudentDetailPage() {
             ) : (
               <AdminFeeLedger
                 studentId={studentId}
+                studentName={student.data?.student.name ?? ''}
                 rows={fees.data.rows}
                 outstandingPaisa={fees.data.outstandingPaisa}
               />
@@ -69,7 +71,10 @@ export function StudentDetailPage() {
             ) : payments.isError ? (
               <ErrorState onRetry={() => void payments.refetch()} />
             ) : (
-              <PaymentHistory rows={payments.data.rows} />
+              <PaymentHistory
+                rows={payments.data.rows}
+                receiptHref={ROUTES.receipt}
+              />
             ),
           },
           {

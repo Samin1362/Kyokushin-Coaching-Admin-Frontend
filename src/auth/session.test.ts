@@ -6,10 +6,10 @@ import { clearSession, readSession, writeSession } from './session'
 
 const user: User = {
   id: 'usr_1',
-  name: 'Test Parent',
-  email: 'parent@example.test',
+  branchId: 'br_1',
+  name: 'Shihan Karim',
+  email: 'branch@kyokushin.test',
   mobile: '+8801700000000',
-  role: 'PARENT',
 }
 
 afterEach(() => {
@@ -18,8 +18,8 @@ afterEach(() => {
 
 describe('session storage', () => {
   it('round-trips a session', () => {
-    writeSession({ token: 'tok', user })
-    expect(readSession()).toEqual({ token: 'tok', user })
+    writeSession({ token: 'tok', user, branch: null })
+    expect(readSession()).toEqual({ token: 'tok', user, branch: null })
   })
 
   it('reads null when nothing is stored', () => {
@@ -27,7 +27,7 @@ describe('session storage', () => {
   })
 
   it('clears', () => {
-    writeSession({ token: 'tok', user })
+    writeSession({ token: 'tok', user, branch: null })
     clearSession()
     expect(readSession()).toBeNull()
   })
@@ -51,7 +51,7 @@ describe('session storage', () => {
   })
 
   it('does not use localStorage, so the session dies with the tab', () => {
-    writeSession({ token: 'tok', user })
+    writeSession({ token: 'tok', user, branch: null })
     expect(window.localStorage.getItem('kyokushin.session')).toBeNull()
   })
 })

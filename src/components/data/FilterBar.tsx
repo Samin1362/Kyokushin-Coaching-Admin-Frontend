@@ -144,7 +144,7 @@ export function AppliedFilterChips({
           key={filter.id}
           className="text-primary-700 inline-flex items-center gap-1.5 rounded-sm bg-primary-soft py-1 pr-1 pl-2 text-caption"
         >
-          <span className="text-foreground-subtle">{filter.label}:</span>
+          <span className="text-foreground-muted">{filter.label}:</span>
           <span className="font-medium">{filter.value}</span>
           {onRemove ? (
             <button

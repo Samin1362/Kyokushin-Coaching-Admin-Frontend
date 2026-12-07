@@ -18,7 +18,7 @@ export function AuthLayout() {
       <div className="flex min-h-full flex-col items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
           <div className="flex flex-col items-center gap-3 text-center">
-            <BrandMark className="size-12 text-primary" />
+            <BrandMark className="h-12 text-primary" />
             <div className="space-y-1">
               <h1 className="text-h2 text-foreground-inverse">
                 Kyokushin Karate School
